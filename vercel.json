@@ -1,5 +1,38 @@
 {
   "crons": [
-    { "path": "/api/briefing?kirim=1", "schedule": "0 23 * * *" }
+    {
+      "path": "/api/briefing?kirim=1",
+      "schedule": "0 23 * * *"
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/udara",
+      "destination": "/api/lingkungan?modul=udara"
+    },
+    {
+      "source": "/api/titik-api",
+      "destination": "/api/lingkungan?modul=titik-api"
+    },
+    {
+      "source": "/api/cuaca-ekstrem",
+      "destination": "/api/lingkungan?modul=cuaca-ekstrem"
+    },
+    {
+      "source": "/api/gempa",
+      "destination": "/api/lingkungan?modul=gempa"
+    },
+    {
+      "source": "/api/kekeringan",
+      "destination": "/api/lingkungan?modul=kekeringan"
+    },
+    {
+      "source": "/api/indeks",
+      "destination": "/api/lingkungan?modul=indeks"
+    },
+    {
+      "source": "/lingkungan",
+      "destination": "/lingkungan.html"
+    }
   ]
 }

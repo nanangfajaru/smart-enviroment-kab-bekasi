@@ -1,0 +1,289 @@
+"""Inti plugin Lingkungan (Smart Environment Kabupaten Bekasi) untuk Hermes Agent.
+
+Agent TIDAK memanggil API luar. Semua data dibaca dari website pusat data:
+  /api/indeks  /api/udara  /api/titik-api  /api/cuaca-ekstrem  /api/gempa  /api/kekeringan
+Status dan skor sudah dihitung di server, sehingga angka agent = angka dashboard.
+
+Modul ini juga menyimpan riwayat status (SQLite) dan mendeteksi eskalasi untuk watchdog cron.
+Hanya pustaka standar Python, sehingga bisa diimpor plugin maupun skrip watchdog.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import sqlite3
+import time
+import urllib.error
+import urllib.request
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+WIB = timezone(timedelta(hours=7))
+STATUS = ["normal", "waspada", "siaga", "awas"]
+LABEL = {"normal": "Normal", "waspada": "Waspada", "siaga": "Siaga", "awas": "Awas"}
+MODUL = {  # nama modul → (endpoint, ttl cache detik)
+    "indeks": ("/api/indeks", 300),
+    "udara": ("/api/udara", 600),
+    "titik-api": ("/api/titik-api", 300),
+    "cuaca-ekstrem": ("/api/cuaca-ekstrem", 600),
+    "gempa": ("/api/gempa", 60),
+    "kekeringan": ("/api/kekeringan", 3600),
+}
+NAMA_BAHAYA = {"banjir": "Banjir", "titikApi": "Titik api", "udara": "Kualitas udara", "cuacaEkstrem": "Cuaca ekstrem", "kekeringan": "Kekeringan", "gempa": "Gempa"}
+# Ambang alarm watchdog per modul (bisa diubah lewat env LINGKUNGAN_MIN_<MODUL>, mis. LINGKUNGAN_MIN_UDARA=siaga)
+MIN_DEFAULT = {"udara": "waspada", "titik-api": "waspada", "cuaca-ekstrem": "siaga", "kekeringan": "waspada", "multi": "siaga", "dini-banjir": "siaga"}
+
+
+def rank(s: str | None) -> int:
+    return STATUS.index(s) if s in STATUS else 0
+
+
+def norm(s: str) -> str:
+    return re.sub(r"[^A-Z]", "", str(s or "").upper())
+
+
+def sekarang() -> datetime:
+    return datetime.now(WIB)
+
+
+# --------------------------------------------------------------------------- data dari website
+
+def base_url() -> str:
+    return (os.environ.get("SMARTENV_BASE_URL") or os.environ.get("SIAGA_BASE_URL") or "https://bekasi-siaga-banjir.vercel.app").rstrip("/")
+
+
+_CACHE: dict[str, tuple[float, dict]] = {}
+
+
+def ambil(modul: str, ttl: int | None = None) -> dict:
+    """Ambil JSON satu modul dari website. Tidak pernah raise; kegagalan → {'_error': ...}."""
+    path, ttl_def = MODUL[modul]
+    ttl = ttl_def if ttl is None else ttl
+    hit = _CACHE.get(modul)
+    if hit and time.time() - hit[0] < ttl:
+        return hit[1]
+    req = urllib.request.Request(base_url() + path, headers={"User-Agent": "hermes-smart-environment-bekasi/1.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=45) as r:
+            data = json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        hint = " (endpoint belum ada: pastikan website sudah memuat modul lingkungan dan SMARTENV_BASE_URL benar)" if e.code == 404 else ""
+        return {"_error": f"{path}: HTTP {e.code}{hint}"}
+    except (urllib.error.URLError, TimeoutError, ValueError, OSError) as e:
+        return {"_error": f"{path}: {e}"}
+    if isinstance(data, dict) and data.get("error"):
+        return {"_error": f"{path}: {data['error']}"}
+    _CACHE[modul] = (time.time(), data)
+    return data
+
+
+def cari_kecamatan(rows: list[dict], q: str) -> dict | None:
+    n = norm(q)
+    if not n:
+        return None
+    for r in rows:
+        if norm(r.get("nama")) == n:
+            return r
+    for r in rows:
+        if n in norm(r.get("nama")) or norm(r.get("nama")) in n:
+            return r
+    return None
+
+
+# --------------------------------------------------------------------------- ringkasan teks (slash command / hook)
+
+def teks_indeks(ix: dict, maks: int = 8) -> str:
+    if ix.get("_error"):
+        return f"Data indeks belum bisa dimuat: {ix['_error']}"
+    rek = ix.get("rekapPerBahaya", {})
+    def aktif(b):
+        r = rek.get(b, {})
+        return r.get("waspada", 0) + r.get("siaga", 0) + r.get("awas", 0)
+    baris = [f"Status lingkungan Kab. Bekasi: {LABEL.get(ix.get('statusKabupaten'), '?').upper()}",
+             "Kecamatan ≥ waspada per bahaya: " + " · ".join(f"{NAMA_BAHAYA[b]} {aktif(b)}" for b in NAMA_BAHAYA)]
+    for k in ix.get("kecamatan", [])[:maks]:
+        if k.get("status") == "normal":
+            break
+        bah = [f"{NAMA_BAHAYA[b]} {LABEL[s]}" for b, s in k.get("bahaya", {}).items() if rank(s)]
+        baris.append(f"- {k['nama']}: {LABEL[k['status']]} (skor {k['skorTerpadu']}) – {', '.join(bah)}")
+        for c in k.get("catatan", []):
+            baris.append(f"  · {c}")
+    if ix.get("sumberTidakAktif"):
+        baris.append("Sumber belum aktif: " + "; ".join(ix["sumberTidakAktif"]))
+    baris.append(f"Data: {ix.get('diperbarui', '-')}")
+    return "\n".join(baris)
+
+
+def teks_kecamatan(ix: dict, q: str) -> str:
+    if ix.get("_error"):
+        return f"Data indeks belum bisa dimuat: {ix['_error']}"
+    k = cari_kecamatan(ix.get("kecamatan", []), q)
+    if not k:
+        return f'Kecamatan "{q}" tidak ditemukan.'
+    baris = [f"{k['nama']}: {LABEL[k['status']]} · skor terpadu {k['skorTerpadu']}/18"]
+    for b, s in k.get("bahaya", {}).items():
+        f = "; ".join(k.get("faktor", {}).get(b, [])[:2])
+        baris.append(f"- {NAMA_BAHAYA[b]}: {LABEL[s]}{' – ' + f if f else ''}")
+    for c in k.get("catatan", []):
+        baris.append(f"Catatan: {c}")
+    baris.append("Informatif, bukan status resmi BPBD/DLH.")
+    return "\n".join(baris)
+
+
+# --------------------------------------------------------------------------- riwayat & deteksi eskalasi
+
+def profil_home() -> Path:
+    # <profil>/plugins/lingkungan/core.py → <profil> (dari lokasi file, sama untuk plugin dan watchdog)
+    return Path(__file__).resolve().parents[2]
+
+
+def db_path() -> Path:
+    p = Path(os.environ["LINGKUNGAN_DB_PATH"]) if os.environ.get("LINGKUNGAN_DB_PATH") else profil_home() / "plugin-data" / "lingkungan" / "riwayat.db"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    return p
+
+
+def db() -> sqlite3.Connection:
+    c = sqlite3.connect(db_path(), timeout=15)
+    c.row_factory = sqlite3.Row
+    c.execute("PRAGMA journal_mode=WAL")
+    c.executescript("""
+        CREATE TABLE IF NOT EXISTS snapshot (modul TEXT, waktu TEXT, kecamatan_id TEXT, nama TEXT, status TEXT, faktor TEXT,
+            PRIMARY KEY (modul, waktu, kecamatan_id));
+        CREATE INDEX IF NOT EXISTS snap_kec ON snapshot (modul, kecamatan_id, waktu);
+        CREATE TABLE IF NOT EXISTS alarm (modul TEXT, kecamatan_id TEXT, status TEXT, waktu TEXT, PRIMARY KEY (modul, kecamatan_id));
+        CREATE TABLE IF NOT EXISTS gempa_terkirim (id TEXT PRIMARY KEY, waktu TEXT);
+    """)
+    return c
+
+
+def simpan_snapshot(modul: str, rows: list[dict]) -> str:
+    w = sekarang().replace(second=0, microsecond=0).isoformat()
+    with db() as c:
+        c.executemany("INSERT OR REPLACE INTO snapshot VALUES (?,?,?,?,?,?)",
+                      [(modul, w, r["id"], r.get("nama"), r.get("status", "normal"), json.dumps(r.get("faktor", []), ensure_ascii=False)) for r in rows])
+        c.execute("DELETE FROM snapshot WHERE waktu < ?", ((sekarang() - timedelta(days=400)).isoformat(),))
+    return w
+
+
+def riwayat(modul: str, kecamatan: str | None = None, jam: int = 72) -> dict:
+    if modul not in MODUL and modul != "multi":
+        return {"error": f"Modul tidak dikenal. Pilihan: {', '.join(m for m in MODUL if m != 'gempa')}"}
+    jam = max(1, min(int(jam or 72), 24 * 90))
+    sejak = (sekarang() - timedelta(hours=jam)).isoformat()
+    with db() as c:
+        rows = c.execute("SELECT * FROM snapshot WHERE modul=? AND waktu>=? ORDER BY waktu", (modul, sejak)).fetchall()
+    if not rows:
+        return {"modul": modul, "jam": jam, "jumlahTitik": 0, "catatan": f"Belum ada riwayat. Riwayat diisi watchdog '{modul}'; pastikan job cron-nya aktif."}
+    if kecamatan:
+        n = norm(kecamatan)
+        rows = [r for r in rows if norm(r["nama"]) == n or n in norm(r["nama"])]
+        if not rows:
+            return {"error": f'Tidak ada riwayat untuk "{kecamatan}".'}
+        perubahan, prev = [], None
+        for r in rows:
+            if r["status"] != prev:
+                perubahan.append({"waktu": r["waktu"], "status": r["status"], "faktor": json.loads(r["faktor"] or "[]")})
+                prev = r["status"]
+        return {"modul": modul, "kecamatan": rows[0]["nama"], "jam": jam, "jumlahTitik": len(rows), "statusSekarang": rows[-1]["status"],
+                "puncak": max(rows, key=lambda r: rank(r["status"]))["status"], "perubahanStatus": perubahan[-30:]}
+    per_waktu: dict[str, list] = {}
+    for r in rows:
+        per_waktu.setdefault(r["waktu"], []).append(r)
+    ringkas, prev = [], None
+    for w, rs in per_waktu.items():
+        jml = {s: sum(1 for r in rs if r["status"] == s) for s in STATUS}
+        terburuk = max(rs, key=lambda r: rank(r["status"]))["status"]
+        sig = (terburuk, jml["siaga"] + jml["awas"])
+        if sig != prev:
+            ringkas.append({"waktu": w, "terburuk": terburuk, "jumlah": jml, "kecamatanSiagaAwas": [r["nama"] for r in rs if rank(r["status"]) >= 2]})
+            prev = sig
+    return {"modul": modul, "jam": jam, "jumlahTitik": len(per_waktu), "perubahan": ringkas[-30:]}
+
+
+def deteksi_perubahan(modul: str, rows: list[dict], min_status: str | None = None, cooldown_jam: float = 3.0) -> dict:
+    """Eskalasi: status naik ke ≥ min_status. Pemulihan: turun di bawah min_status setelah cooldown (cegah naik-turun)."""
+    min_status = min_status or os.environ.get(f"LINGKUNGAN_MIN_{modul.upper().replace('-', '_')}") or MIN_DEFAULT.get(modul, "siaga")
+    if min_status not in STATUS:
+        min_status = "siaga"
+    now = sekarang()
+    eskalasi, pulih = [], []
+    with db() as c:
+        lama = {r["kecamatan_id"]: r for r in c.execute("SELECT * FROM alarm WHERE modul=?", (modul,)).fetchall()}
+        for r in rows:
+            prev = lama.get(r["id"])
+            pr, cr = (rank(prev["status"]) if prev else 0), rank(r.get("status"))
+            if cr >= rank(min_status) and cr > pr:
+                eskalasi.append({"kecamatan": r.get("nama"), "dari": prev["status"] if prev else "normal", "ke": r["status"], "faktor": r.get("faktor", [])})
+                c.execute("INSERT OR REPLACE INTO alarm VALUES (?,?,?,?)", (modul, r["id"], r["status"], now.isoformat()))
+            elif prev and pr >= rank(min_status) and cr < rank(min_status):
+                if (now - datetime.fromisoformat(prev["waktu"])).total_seconds() / 3600 >= cooldown_jam:
+                    pulih.append({"kecamatan": r.get("nama"), "dari": prev["status"], "ke": r.get("status")})
+                    c.execute("DELETE FROM alarm WHERE modul=? AND kecamatan_id=?", (modul, r["id"]))
+            elif prev and rank(min_status) <= cr < pr:
+                c.execute("INSERT OR REPLACE INTO alarm VALUES (?,?,?,?)", (modul, r["id"], r["status"], prev["waktu"]))
+    return {"modul": modul, "ambang": min_status, "eskalasi": eskalasi, "pulih": pulih}
+
+
+def gempa_baru(data: dict) -> list[dict]:
+    """Gempa relevan (≥ waspada, 24 jam) yang belum pernah diumumkan."""
+    baru = []
+    with db() as c:
+        for g in data.get("relevan24Jam", []):
+            if c.execute("SELECT 1 FROM gempa_terkirim WHERE id=?", (g["id"],)).fetchone():
+                continue
+            c.execute("INSERT INTO gempa_terkirim VALUES (?,?)", (g["id"], sekarang().isoformat()))
+            baru.append(g)
+    return baru
+
+
+# --------------------------------------------------------------------------- watchdog (dipanggil skrip cron)
+
+def gerbang(wake: bool, konteks: dict | None = None, alasan: str | None = None) -> str:
+    out = {"wakeAgent": wake}
+    if wake and konteks is not None:
+        out["context"] = konteks
+    if alasan and not wake:
+        out["reason"] = alasan[:200]
+    return json.dumps(out, ensure_ascii=False)
+
+
+def watchdog(modul: str) -> str:
+    """Satu tick watchdog → baris JSON gerbang Hermes. Nol token bila tidak ada perubahan."""
+    if modul == "gempa":
+        d = ambil("gempa", ttl=0)
+        if d.get("_error"):
+            return gerbang(False, alasan=d["_error"])
+        baru = gempa_baru(d)
+        return gerbang(bool(baru), {"modul": "gempa", "gempaBaru": baru, "statusKabupaten": d.get("statusKabupaten")} if baru else None)
+
+    if modul == "koordinator":
+        ix = ambil("indeks", ttl=0)
+        if ix.get("_error"):
+            return gerbang(False, alasan=ix["_error"])
+        kec = ix.get("kecamatan", [])
+        multi = [{"id": k["id"], "nama": k["nama"], "status": k["status"] if k["jumlahBahayaAktif"] >= 2 else "normal",
+                  "faktor": [f"{NAMA_BAHAYA[b]} {LABEL[s]}" for b, s in k["bahaya"].items() if rank(s)]} for k in kec]
+        dini = [{"id": k["id"], "nama": k["nama"], "status": "siaga" if any("6 jam" in c for c in k.get("catatan", [])) else "normal",
+                 "faktor": k.get("catatan", [])} for k in kec]
+        simpan_snapshot("indeks", [{"id": k["id"], "nama": k["nama"], "status": k["status"], "faktor": [f"{b}:{s}" for b, s in k["bahaya"].items() if rank(s)]} for k in kec])
+        u1, u2 = deteksi_perubahan("multi", multi), deteksi_perubahan("dini-banjir", dini)
+        if not (u1["eskalasi"] or u2["eskalasi"]):
+            return gerbang(False)
+        return gerbang(True, {"modul": "koordinator", "statusKabupaten": ix.get("statusKabupaten"), "bahayaGanda": u1["eskalasi"],
+                              "peringatanDiniBanjir": u2["eskalasi"], "top5": ix.get("top5", [])})
+
+    d = ambil(modul, ttl=0)
+    if d.get("_error"):
+        return gerbang(False, alasan=d["_error"])
+    if d.get("ok") is False:
+        return gerbang(False, alasan=d.get("catatan") or "sumber belum aktif")
+    rows = d.get("kecamatan", [])
+    w = simpan_snapshot(modul, rows)
+    u = deteksi_perubahan(modul, rows)
+    if not u["eskalasi"] and not u["pulih"]:
+        return gerbang(False)
+    return gerbang(True, {"modul": modul, "waktuSnapshot": w, "waktuData": d.get("diperbarui"), **u,
+                          "jumlahPerStatus": {s: sum(1 for r in rows if r.get("status") == s) for s in STATUS}})

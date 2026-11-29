@@ -327,3 +327,30 @@ html { scroll-padding-top: 120px; }
 .ai-form button:disabled { opacity: .5; cursor: wait; }
 .ai-note { margin: 0; padding: 0 12px 8px; font-size: 11px; color: var(--muted); }
 body.monitor .ai-fab, body.monitor .ai-panel { display: none !important; }
+
+/* Indeks Lingkungan Terpadu */
+.topnav { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+.topnav a { color: #fff; text-decoration: none; font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 999px; background: rgba(255,255,255,.14); }
+.topnav a[aria-current="page"] { background: #fff; color: var(--brand); }
+.lk-kpis { grid-template-columns: repeat(7, 1fr); }
+.lk-kpis .kpi .v .st { font-size: 14px; padding: 4px 11px 4px 5px; }
+.lk-kpis .kpi .v .st i { width: 20px; height: 20px; }
+.lk-notice { background: #fff7e6; border-color: #f1c66b; font-size: 13px; color: #6b4a00; }
+.lk-off { border: 1px dashed #e4c37a; background: #fffaf0; border-radius: 10px; padding: 10px 12px; font-size: 13px; color: #6b4a00; margin-bottom: 10px; }
+#lyr button { padding: 6px 10px; font-size: 13px; }
+.pop-tbl { margin-top: 6px; font-size: 12px; }
+.pop-tbl td { padding: 3px 4px; border-bottom: 1px solid var(--line); }
+.pop-tbl td.why { min-width: 0; max-width: 170px; white-space: normal; }
+.pop-c { margin-top: 6px; font-size: 12px; color: #8a4b00; }
+.hz { display: flex; gap: 5px; flex-wrap: wrap; margin: 4px 0; }
+.hz-c { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+.hz-c.waspada { background: var(--waspada-bg); color: #7a5600; } .hz-c.siaga { background: var(--siaga-bg); color: #8e3b17; } .hz-c.awas { background: var(--awas-bg); color: #8f1f1f; }
+th.c, td.c { text-align: center; }
+.dot-s { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--normal); opacity: .35; }
+.dot-s.waspada { background: var(--waspada); opacity: 1; } .dot-s.siaga { background: var(--siaga); opacity: 1; } .dot-s.awas { background: var(--awas); opacity: 1; }
+.tbl-scroll { max-height: 380px; overflow: auto; }
+.aq-st { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.aq-chip { border: 2px solid; border-radius: 999px; padding: 2px 10px; font-size: 12px; }
+.aq-pin { color: #fff; font: 700 11px/20px system-ui, sans-serif; text-align: center; border-radius: 4px; border: 1.5px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+@media (max-width: 1100px) { .lk-kpis { grid-template-columns: repeat(4, 1fr); } }
+@media (max-width: 520px) { .lk-kpis { grid-template-columns: repeat(2, 1fr); } }

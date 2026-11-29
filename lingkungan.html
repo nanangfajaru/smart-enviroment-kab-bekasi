@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indeks Lingkungan Kabupaten Bekasi</title>
+<meta name="description" content="Dashboard realtime Smart Environment Kabupaten Bekasi: banjir, kualitas udara, titik api, cuaca ekstrem, gempa, dan kekeringan di 23 kecamatan.">
+<link rel="stylesheet" href="assets/vendor/leaflet.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-row">
+    <div>
+      <p class="kicker">Smart City · Smart Environment · Kabupaten Bekasi</p>
+      <h1>Indeks Lingkungan Terpadu</h1>
+      <p class="lead">Enam bahaya lingkungan di 23 kecamatan dalam satu layar: banjir, titik api, kualitas udara, cuaca ekstrem, kekeringan, dan gempa. Data sama yang dibaca para AI Agent.</p>
+      <nav class="topnav" aria-label="Halaman"><a href="lingkungan.html" aria-current="page">Indeks Lingkungan</a><a href="index.html">Siaga Banjir</a></nav>
+    </div>
+    <div class="live">
+      <span class="dot" id="liveDot"></span>
+      <div><div class="live-l">Diperbarui</div><div class="live-v" id="updated">memuat…</div></div>
+      <button id="refresh" type="button">Muat ulang</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="kpis lk-kpis" id="kpis" aria-live="polite"></section>
+  <div id="notice"></div>
+
+  <section class="grid-2 map-row">
+    <div class="card map-card">
+      <div class="card-h">
+        <h2>Peta bahaya per kecamatan</h2>
+        <div class="seg" id="lyr" role="group" aria-label="Lapisan peta"></div>
+      </div>
+      <div id="map" role="img" aria-label="Peta status bahaya lingkungan per kecamatan di Kabupaten Bekasi"></div>
+      <p class="note">Lingkaran = titik pantau kecamatan, warna = status lapisan yang dipilih. Titik merah kecil = titik api satelit 48 jam (pudar = keyakinan rendah). Kotak = stasiun kualitas udara terukur. Klik untuk detail.</p>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Perlu perhatian</h2><span class="sub">bahaya ganda &amp; aturan lintas agent</span></div>
+      <div id="multi" class="list"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2>Peringkat indeks terpadu</h2><span class="sub">status = bahaya terburuk · skor = jumlah tingkat enam bahaya (0–18)</span></div>
+    <div class="table-wrap"><table id="tblIdx"></table></div>
+  </section>
+
+  <section class="grid-2 even">
+    <div class="card">
+      <div class="card-h"><h2>Kualitas udara</h2><span class="sub" id="udaraSub"></span></div>
+      <div id="stasiun"></div>
+      <div class="table-wrap tbl-scroll"><table id="tblUdara"></table></div>
+      <p class="note" id="udaraNote"></p>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Titik api</h2><span class="sub">NASA FIRMS · 48 jam</span></div>
+      <div id="api" class="list"></div>
+      <p class="note" id="apiNote"></p>
+    </div>
+  </section>
+
+  <section class="grid-2 even">
+    <div class="card">
+      <div class="card-h"><h2>Cuaca ekstrem 24 jam ke depan</h2><span class="sub">panas · angin · hujan lebat · petir</span></div>
+      <div class="table-wrap tbl-scroll"><table id="tblCuaca"></table></div>
+      <p class="note" id="cuacaNote"></p>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Gempa bumi</h2><span class="sub">BMKG · jarak dari Bekasi</span></div>
+      <div id="gempa" class="list"></div>
+      <p class="note" id="gempaNote"></p>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2>Kekeringan</h2><span class="sub">hari tanpa hujan · neraca air 30 hari · ★ = fokus pertanian</span></div>
+    <div class="table-wrap tbl-scroll"><table id="tblKering"></table></div>
+    <p class="note" id="keringNote"></p>
+  </section>
+
+  <section class="card about">
+    <h2>Cara indeks dihitung</h2>
+    <ul>
+      <li><b>Banjir</b>: skor dashboard Siaga Banjir (hujan, peringatan BMKG, laporan warga, debit sungai, rob, elevasi).</li>
+      <li><b>Kualitas udara</b>: ISPU (Permen LHK P.14/2020) dari rata-rata 24 jam PM2.5 &amp; PM10 model CAMS; Tidak Sehat = Waspada, Sangat Tidak Sehat = Siaga, Berbahaya = Awas. Stasiun terukur ≤12 km dipakai bila lebih buruk.</li>
+      <li><b>Titik api</b>: deteksi satelit berkeyakinan sedang/tinggi 24 jam di kecamatan: 1 Waspada, ≥3 atau FRP ≥20 MW Siaga, ≥8 Awas; kecamatan searah angin ≤25 km dari titik api minimal Waspada (asap).</li>
+      <li><b>Cuaca ekstrem</b>: suhu terasa ≥42 °C, hembusan angin ≥45 km/jam, hujan ≥10 mm/jam, badai petir (lihat ambang di tabel).</li>
+      <li><b>Kekeringan</b>: Hari Tanpa Hujan kategori BMKG (21–30 Waspada, 31–60 Siaga, &gt;60 Awas) dan neraca air 30 hari.</li>
+      <li><b>Gempa</b>: gempa 24 jam terakhir yang dirasakan di Bekasi atau cukup kuat dan dekat; berlaku untuk seluruh kabupaten.</li>
+      <li><b>Aturan lintas agent</b>: kekeringan ≥21 hari menaikkan status titik api satu tingkat; prakiraan hujan ≥50 mm dalam 6 jam ditandai sebagai peringatan dini banjir.</li>
+    </ul>
+    <p class="status-key" id="statusKey"></p>
+    <p class="muted">Informatif untuk tugas Smart City, bukan penetapan status resmi. Status bencana resmi ditetapkan BPBD Kabupaten Bekasi; kualitas udara resmi oleh KLHK/DLH.</p>
+  </section>
+
+  <section class="card about">
+    <h2>Sumber data (live, diambil di server)</h2>
+    <ul class="src" id="src"></ul>
+    <p class="muted">Endpoint JSON: <code>/api/indeks</code> <code>/api/udara</code> <code>/api/titik-api</code> <code>/api/cuaca-ekstrem</code> <code>/api/gempa</code> <code>/api/kekeringan</code> · Kode sumber: <a href="https://github.com/nanangfajaru/smart-enviroment-kab-bekasi">github.com/nanangfajaru/smart-enviroment-kab-bekasi</a></p>
+  </section>
+</main>
+<footer class="wrap foot">Smart Environment Kabupaten Bekasi · halaman memuat ulang otomatis setiap 10 menit</footer>
+
+<script src="assets/vendor/leaflet.js"></script>
+<script src="assets/lingkungan.js"></script>
+</body>
+</html>

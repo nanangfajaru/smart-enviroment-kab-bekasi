@@ -2,43 +2,157 @@
   "jobs": [
     {
       "id": "siagawatchdog1",
-      "name": "siaga-watchdog",
+      "name": "banjir-watchdog",
       "schedule": "every 15m",
       "script": "watchdog_siaga.py",
-      "skills": ["siaga-banjir-operasi"],
-      "enabled_toolsets": ["siaga_banjir"],
+      "skills": [
+        "siaga-banjir-operasi"
+      ],
+      "enabled_toolsets": [
+        "siaga_banjir"
+      ],
       "deliver": "telegram",
-      "prompt": "Skrip watchdog mendeteksi perubahan status risiko banjir (lihat konteks: eskalasi dan/atau pulih). Ikuti skill siaga-banjir-operasi bagian 'peringatan eskalasi (cron watchdog)'. Ambil data terbaru dengan tool siaga_* untuk kecamatan yang naik menjadi Awas. Tulis satu pesan untuk grup petugas. Jangan memanggil siaga_kirim_siaran."
+      "prompt": "Kamu Agent Banjir. Skrip watchdog mendeteksi perubahan status risiko banjir (lihat konteks: eskalasi dan/atau pulih). Ikuti skill siaga-banjir-operasi bagian 'peringatan eskalasi (cron watchdog)'. Ambil data terbaru dengan tool siaga_* untuk kecamatan yang naik menjadi Awas. Tulis satu pesan untuk grup petugas. Jangan memanggil siaga_kirim_siaran."
     },
     {
-      "id": "siagabriefpagi",
-      "name": "siaga-briefing-pagi",
+      "id": "lkudara",
+      "name": "udara-watchdog",
+      "schedule": "every 1h",
+      "script": "watchdog_udara.py",
+      "skills": [
+        "agent-udara"
+      ],
+      "enabled_toolsets": [
+        "lingkungan_udara",
+        "lingkungan_koordinator"
+      ],
+      "deliver": "telegram",
+      "prompt": "Kamu Agent Kualitas Udara. Watchdog mendeteksi perubahan status kualitas udara (konteks: eskalasi/pulih). Ikuti skill agent-udara bagian peringatan. Ambil detail terbaru dengan udara_status. Tulis satu pesan untuk grup petugas."
+    },
+    {
+      "id": "lkapi",
+      "name": "titik-api-watchdog",
+      "schedule": "every 30m",
+      "script": "watchdog_titik_api.py",
+      "skills": [
+        "agent-titik-api"
+      ],
+      "enabled_toolsets": [
+        "lingkungan_titik_api",
+        "lingkungan_koordinator"
+      ],
+      "deliver": "telegram",
+      "prompt": "Kamu Agent Titik Api. Watchdog mendeteksi titik api/asap baru (konteks: eskalasi/pulih). Ikuti skill agent-titik-api bagian peringatan, sertakan koordinat dan arah asap dari titik_api_status. Cek kekeringan lewat lingkungan_kecamatan. Tulis satu pesan untuk grup petugas."
+    },
+    {
+      "id": "lkcuaca",
+      "name": "cuaca-watchdog",
+      "schedule": "every 30m",
+      "script": "watchdog_cuaca.py",
+      "skills": [
+        "agent-cuaca-ekstrem"
+      ],
+      "enabled_toolsets": [
+        "lingkungan_cuaca",
+        "lingkungan_koordinator",
+        "siaga_banjir"
+      ],
+      "deliver": "telegram",
+      "prompt": "Kamu Agent Cuaca Ekstrem. Watchdog mendeteksi cuaca ekstrem ≥ Siaga (konteks). Ikuti skill agent-cuaca-ekstrem bagian peringatan; jika hujan 6 jam ≥50 mm jalankan siaga_skenario untuk dampak banjir. Tulis satu pesan untuk grup petugas."
+    },
+    {
+      "id": "lkgempa",
+      "name": "gempa-watchdog",
+      "schedule": "every 5m",
+      "script": "watchdog_gempa.py",
+      "skills": [
+        "agent-gempa"
+      ],
+      "enabled_toolsets": [
+        "lingkungan_gempa"
+      ],
+      "deliver": "telegram",
+      "prompt": "Kamu Agent Gempa. Ada gempa baru yang relevan bagi Bekasi (konteks: gempaBaru). Ikuti skill agent-gempa bagian peringatan. Tulis satu pesan singkat untuk grup petugas."
+    },
+    {
+      "id": "lkkering",
+      "name": "kekeringan-watchdog",
+      "schedule": "0 7 * * *",
+      "script": "watchdog_kekeringan.py",
+      "skills": [
+        "agent-kekeringan"
+      ],
+      "enabled_toolsets": [
+        "lingkungan_kekeringan",
+        "lingkungan_koordinator"
+      ],
+      "deliver": "telegram",
+      "prompt": "Kamu Agent Kekeringan. Watchdog mendeteksi perubahan status kekeringan (konteks). Ikuti skill agent-kekeringan bagian peringatan. Tulis satu buletin singkat untuk grup petugas.",
+      "timezone": "Asia/Jakarta"
+    },
+    {
+      "id": "lkkoord",
+      "name": "koordinator-watchdog",
+      "schedule": "every 30m",
+      "script": "watchdog_koordinator.py",
+      "skills": [
+        "lingkungan-koordinator"
+      ],
+      "enabled_toolsets": [
+        "lingkungan_koordinator",
+        "siaga_banjir",
+        "lingkungan_cuaca"
+      ],
+      "deliver": "telegram",
+      "prompt": "Kamu Koordinator. Watchdog mendeteksi bahaya ganda di satu kecamatan dan/atau peringatan dini banjir (hujan ≥50 mm dalam 6 jam) (konteks). Ikuti skill lingkungan-koordinator bagian 'Format peringatan'. Untuk peringatan dini banjir, jalankan siaga_skenario dengan tambahan hujan tersebut. Tulis satu pesan terpadu berisi tindakan per dinas."
+    },
+    {
+      "id": "lkbriefpagi",
+      "name": "koordinator-briefing-pagi",
       "schedule": "0 6 * * *",
       "timezone": "Asia/Jakarta",
-      "skills": ["siaga-briefing"],
-      "enabled_toolsets": ["siaga_banjir"],
+      "skills": [
+        "lingkungan-koordinator",
+        "siaga-briefing"
+      ],
+      "enabled_toolsets": [
+        "lingkungan_koordinator",
+        "siaga_banjir"
+      ],
       "deliver": "telegram",
-      "prompt": "Buat briefing pagi kondisi banjir Kabupaten Bekasi sesuai skill siaga-briefing. Fokus pada prakiraan hari ini dan prioritas tindakan petugas."
+      "prompt": "Sebagai Koordinator, buat briefing pagi lingkungan terpadu Kabupaten Bekasi sesuai skill lingkungan-koordinator (format briefing pagi). Mulai dari lingkungan_indeks. Untuk banjir gunakan data siaga_*. Fokus prakiraan hari ini dan prioritas tindakan per dinas."
     },
     {
-      "id": "siagabriefsore",
-      "name": "siaga-outlook-malam",
+      "id": "lkoutlook",
+      "name": "koordinator-outlook-malam",
       "schedule": "0 17 * * *",
       "timezone": "Asia/Jakarta",
-      "skills": ["siaga-briefing"],
-      "enabled_toolsets": ["siaga_banjir"],
+      "skills": [
+        "lingkungan-koordinator"
+      ],
+      "enabled_toolsets": [
+        "lingkungan_koordinator",
+        "lingkungan_cuaca",
+        "siaga_banjir"
+      ],
       "deliver": "telegram",
-      "prompt": "Buat outlook malam (maks 6 baris) sesuai skill siaga-briefing: kecamatan dengan prakiraan hujan tertinggi malam ini, jam pasang laut tertinggi, status sungai, dan kesiapan petugas piket. Jika semua Normal dan prakiraan hujan < 20 mm, cukup 2 baris."
+      "prompt": "Sebagai Koordinator, buat outlook malam (maks 6 baris): bahaya yang perlu diwaspadai malam ini sampai besok pagi (hujan lebat & jamnya, pasang laut tertinggi, udara memburuk malam hari, angin kencang). Jika semua normal, cukup 2 baris."
     },
     {
-      "id": "siagamingguan",
-      "name": "siaga-laporan-mingguan",
+      "id": "lkmingguan",
+      "name": "koordinator-laporan-mingguan",
       "schedule": "0 7 * * 1",
       "timezone": "Asia/Jakarta",
-      "skills": ["siaga-laporan-mingguan"],
-      "enabled_toolsets": ["siaga_banjir"],
+      "skills": [
+        "lingkungan-koordinator",
+        "siaga-laporan-mingguan"
+      ],
+      "enabled_toolsets": [
+        "lingkungan_koordinator",
+        "siaga_banjir"
+      ],
       "deliver": "telegram",
-      "prompt": "Buat laporan mingguan Siaga Banjir untuk 7 hari terakhir sesuai skill siaga-laporan-mingguan, termasuk evaluasi akurasi dan usulan kalibrasi."
+      "prompt": "Sebagai Koordinator, buat laporan mingguan lingkungan terpadu 7 hari terakhir sesuai skill lingkungan-koordinator (bagian laporan mingguan), termasuk evaluasi akurasi peringatan banjir (siaga_evaluasi) dan usulan."
     }
   ]
 }

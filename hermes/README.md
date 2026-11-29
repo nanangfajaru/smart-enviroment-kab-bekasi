@@ -1,119 +1,112 @@
-# Hermes Agent: Siaga Banjir Kabupaten Bekasi
+# Hermes Agent: Tim Smart Environment Kabupaten Bekasi
 
-Agent pengelola siaga banjir berbasis [Hermes Agent](https://hermes-agent.nousresearch.com) (Nous Research, open-source MIT). Agent ini **bisa memakai model apa pun**, misalnya Nous Portal, OpenRouter, Anthropic, OpenAI, Gemini, Kimi, GLM, NVIDIA NIM, atau model lokal lewat Ollama/LM Studio. Datanya diambil dari dashboard [bekasi-siaga-banjir.vercel.app](https://bekasi-siaga-banjir.vercel.app).
+Tim AI Agent berbasis [Hermes Agent](https://hermes-agent.nousresearch.com) (Nous Research, open-source MIT) untuk mengelola enam bahaya lingkungan di 23 kecamatan Kabupaten Bekasi. Agent ini **bisa memakai model apa pun**, misalnya Nous Portal, OpenRouter, Anthropic, OpenAI, Gemini, Kimi, GLM, NVIDIA NIM, atau model lokal lewat Ollama/vLLM.
 
-Folder ini adalah **profile distribution** Hermes, yaitu satu paket berisi persona, plugin tool, skill, skrip watchdog, jadwal cron, dan config. Paket dipasang dengan satu perintah.
+**Prinsip utama: website adalah pusat data.** Agent tidak memanggil BMKG, NASA, atau WAQI secara langsung. Semua data dibaca dari endpoint website (`/api/indeks`, `/api/udara`, dan seterusnya). Status dan skor sudah dihitung di server, jadi angka yang disampaikan agent sama dengan yang tampil di dashboard. Kunci API luar cukup disimpan di Vercel.
 
-## Yang bisa dilakukan agent
+## Susunan tim
 
-| Kemampuan | Cara kerja |
+| Agent | Toolset | Skill | Watchdog (cron) | Endpoint yang dibaca |
+|---|---|---|---|---|
+| **Koordinator** (wajah di Telegram) | `lingkungan_koordinator` | `lingkungan-koordinator` | tiap 30 menit: bahaya ganda & peringatan dini banjir | `/api/indeks` |
+| Banjir | `siaga_banjir` | `siaga-banjir-operasi` | tiap 15 menit | `/api/cuaca`, `/api/sungai`, `/api/laut`, ... |
+| Kualitas udara | `lingkungan_udara` | `agent-udara` | tiap 1 jam | `/api/udara` |
+| Titik api | `lingkungan_titik_api` | `agent-titik-api` | tiap 30 menit | `/api/titik-api` |
+| Cuaca ekstrem | `lingkungan_cuaca` | `agent-cuaca-ekstrem` | tiap 30 menit | `/api/cuaca-ekstrem` |
+| Gempa | `lingkungan_gempa` | `agent-gempa` | tiap 5 menit | `/api/gempa` |
+| Kekeringan | `lingkungan_kekeringan` | `agent-kekeringan` | harian 07.00 | `/api/kekeringan` |
+
+Jadwal Koordinator: briefing pagi 06.00, outlook malam 17.00, dan laporan mingguan Senin 07.00 WIB.
+
+### Cara tim bekerja sama
+- **Peran terpisah.** Setiap watchdog menjalankan agent dengan toolset dan skill perannya sendiri. Contohnya, agent gempa hanya bisa memakai tool gempa.
+- **Nol token saat aman.** Skrip watchdog membaca website tanpa AI. Model baru dibangunkan saat status naik, pulih, atau ada gempa baru, dan pesan yang sama tidak dikirim ulang.
+- **Delegasi.** Untuk analisis mendalam lintas bahaya, Koordinator membagi pekerjaan ke agent spesialis secara paralel dengan `delegate_task`, lalu menyatukan hasilnya.
+- **Aturan lintas agent** (dihitung di server):
+  - Kekeringan ≥21 hari tanpa hujan menaikkan status titik api satu tingkat.
+  - Hujan ≥50 mm dalam 6 jam memicu peringatan dini banjir. Koordinator kemudian menjalankan `siaga_skenario`.
+- **Keamanan.**
+  - Siaran publik selalu meminta persetujuan manusia dan hanya bisa dikirim oleh petugas terdaftar.
+  - Status yang diberikan bersifat informatif. Status resmi tetap dari BPBD dan DLH.
+
+### Perintah cepat (tanpa AI, tanpa biaya token)
+- `/lingkungan`: indeks terpadu kabupaten
+- `/lingkungan setu`: semua bahaya di satu kecamatan
+- `/siaga pebayuran`: detail banjir
+
+## Pemasangan di VPS
+
+```bash
+# 1. Ambil repo dan pasang profil
+git clone https://github.com/nanangfajaru/smart-enviroment-kab-bekasi.git
+hermes profile install ./smart-enviroment-kab-bekasi/hermes --alias
+
+# 2. Pilih model (bebas penyedia)
+smart-environment-bekasi model
+
+# 3. Isi .env profil: ~/.hermes/profiles/smart-environment-bekasi/.env
+#    Paling penting: SMARTENV_BASE_URL = domain Vercel website ini
+
+# 4. Aktifkan & cek plugin
+smart-environment-bekasi plugins enable siaga_banjir
+smart-environment-bekasi plugins enable lingkungan
+smart-environment-bekasi plugins doctor lingkungan
+smart-environment-bekasi chat          # coba: /lingkungan
+
+# 5. Telegram + gateway sebagai service
+smart-environment-bekasi gateway setup
+smart-environment-bekasi gateway install
+smart-environment-bekasi gateway start
+
+# 6. Jadwal dari distribusi terpasang PAUSE. Tinjau lalu aktifkan yang diinginkan:
+smart-environment-bekasi cron list
+for j in banjir-watchdog udara-watchdog titik-api-watchdog cuaca-watchdog gempa-watchdog \
+         kekeringan-watchdog koordinator-watchdog koordinator-briefing-pagi \
+         koordinator-outlook-malam koordinator-laporan-mingguan; do
+  smart-environment-bekasi cron resume $j
+done
+```
+
+Pembaruan: `git pull` lalu `hermes profile install ./smart-enviroment-kab-bekasi/hermes --force`. Memori, sesi, riwayat, dan `.env` tidak tersentuh.
+
+### Variabel `.env` profil
+
+| Variabel | Fungsi |
 |---|---|
-| Menjawab warga & petugas di Telegram/Discord/WhatsApp/CLI | Gateway Hermes + persona `SOUL.md` |
-| Status live 23 kecamatan, alasan & poin skornya | Tool `siaga_status_kabupaten`, `siaga_detail_kecamatan` (rumus sama persis dengan dashboard) |
-| Sungai, rob, peringatan BMKG, laporan warga | `siaga_debit_sungai`, `siaga_pasang_laut`, `siaga_peringatan_laporan` |
-| Simulasi tanggal & "bagaimana jika" | `siaga_simulasi_tanggal`, `siaga_skenario` |
-| **Watchdog eskalasi setiap 15 menit, nol token saat aman** | Skrip `watchdog_siaga.py` menghitung skor tanpa AI. Agent hanya dibangunkan saat status naik ke Siaga/Awas atau pulih |
-| **Memori riwayat & tren** | Setiap 15 menit snapshot disimpan ke SQLite → `siaga_riwayat` ("sejak kapan Siaga?", "memburuk/membaik?") |
-| **Pencatatan kejadian nyata** | `siaga_catat_kejadian` + skill verifikasi laporan warga (teks/foto/lokasi) |
-| **Evaluasi akurasi & saran kalibrasi** | `siaga_evaluasi`: probabilitas deteksi, alarm palsu, lead time, faktor yang terlewat |
-| **Siaran publik dengan persetujuan manusia** | `siaga_kirim_siaran` selalu meminta persetujuan (hook `pre_tool_call`) dan hanya bisa dipakai petugas terdaftar |
-| Status instan tanpa AI | Slash command `/siaga` dan `/siaga <kecamatan>` |
-| Konteks otomatis | Hook `pre_llm_call` menyisipkan ringkasan status, hanya saat status berubah supaya hemat token |
-| Briefing 06.00, outlook 17.00, laporan Senin 07.00 | `cron/jobs.json` + skill `siaga-briefing`, `siaga-laporan-mingguan` |
+| `SMARTENV_BASE_URL` | **Alamat website pusat data** (domain Vercel repo ini) |
+| Kunci model | Diatur otomatis oleh `model` / `setup` |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ALLOWED_USERS`, `TELEGRAM_HOME_CHANNEL` | Bot, pengguna yang diizinkan, dan grup petugas tujuan peringatan |
+| `SIAGA_PETUGAS_IDS` | ID Telegram petugas yang boleh memverifikasi kejadian & mengirim siaran |
+| `SIAGA_SIARAN_CHAT_ID` | Kanal siaran warga (opsional) |
+| `SIAGA_ALARM_MIN`, `LINGKUNGAN_MIN_UDARA`, `LINGKUNGAN_MIN_TITIK_API`, `LINGKUNGAN_MIN_CUACA_EKSTREM`, `LINGKUNGAN_MIN_KEKERINGAN` | Status minimum pemicu peringatan tiap agent (`waspada`/`siaga`/`awas`) |
+
+Token **WAQI** dan **FIRMS** tidak diisi di sini, tetapi di **Vercel** (lihat README utama).
 
 ## Isi folder
 
 ```
 hermes/
-├── distribution.yaml              manifest paket + variabel lingkungan
-├── SOUL.md                        persona, prinsip keselamatan, gaya bicara
-├── config.yaml                    model bebas (provider auto), plugin aktif, fallback (contoh)
-├── plugins/siaga_banjir/          plugin Python (tanpa dependensi luar)
-│   ├── core.py                    ambil data, rumus skor, riwayat SQLite, evaluasi, deteksi eskalasi
-│   ├── schemas.py · tools.py      11 tool siaga_*
-│   └── __init__.py                registrasi tool, hook, slash command /siaga
-├── scripts/watchdog_siaga.py      pra-cek cron (gerbang wakeAgent)
-├── skills/siaga-banjir/           SOP operasi, briefing, laporan mingguan, verifikasi laporan warga
-└── cron/jobs.json                 watchdog 15 menit, briefing pagi, outlook malam, laporan mingguan
+├── distribution.yaml · SOUL.md (Koordinator) · config.yaml
+├── plugins/siaga_banjir/      Agent Banjir: 11 tool siaga_*, /siaga, riwayat & evaluasi akurasi
+├── plugins/lingkungan/        Koordinator + 5 agent: 8 tool, /lingkungan, riwayat, watchdog
+├── scripts/watchdog_*.py      7 watchdog (gerbang wakeAgent)
+├── skills/siaga-banjir/       SOP banjir, briefing, laporan mingguan, verifikasi laporan warga
+├── skills/lingkungan/         koordinator, agent-udara, agent-titik-api, agent-cuaca-ekstrem, agent-gempa, agent-kekeringan
+└── cron/jobs.json             10 jadwal
 ```
 
-## Pemasangan
+## Pengembangan lanjutan
+1. **Profil terpisah per agent + Kanban Hermes.** Agent spesialis dipasang sebagai profil sendiri, dengan model dan memori masing-masing, lalu berkoordinasi lewat papan Kanban (`kanban.db`).
+2. **Sensor IoT & CCTV lewat website.** Tinggi muka air BBWS dan sensor udara murah ditambahkan sebagai endpoint baru di website, dan agent langsung bisa membacanya.
+3. **Kualitas air sungai.** Bisa ditambahkan bila ada akses data ONLIMO KLHK atau DLH.
+4. **Prediksi berbasis ML** dari riwayat snapshot, serta kalibrasi ambang yang diusulkan agent sebagai Pull Request.
+5. **Kanal warga** lewat WhatsApp dan voice note, dengan langganan peringatan per desa.
 
-```bash
-# 1. Pasang Hermes Agent (Linux / macOS / WSL2 / Termux)
-curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash
+## Status pengujian
+Sudah diuji offline dengan data tiruan dan pengganti API plugin Hermes:
+- 19 tool
+- 7 watchdog (bangun saat ada perubahan, senyap saat sama, tidak mengulang, tetap senyap saat sumber belum aktif)
+- hook dan slash command
+- skor banjir di Python sama persis dengan skor di dashboard
 
-# 2. Ambil repo ini dan pasang profilnya
-git clone https://github.com/nanangfajaru/smart-enviroment-kab-bekasi.git
-hermes profile install ./smart-enviroment-kab-bekasi/hermes --alias
-
-# 3. Pilih model, bebas penyedianya
-siaga-banjir-bekasi model          # = hermes -p siaga-banjir-bekasi model
-
-# 4. Isi .env profil (salin dari .env.EXAMPLE yang dibuat installer)
-#    ~/.hermes/profiles/siaga-banjir-bekasi/.env
-
-# 5. Pastikan plugin aktif lalu coba di terminal
-siaga-banjir-bekasi plugins enable siaga_banjir
-siaga-banjir-bekasi chat           # coba: "bagaimana kondisi banjir sekarang?" atau /siaga
-
-# 6. Hubungkan Telegram, lalu jalankan gateway (chat + cron)
-siaga-banjir-bekasi gateway setup
-siaga-banjir-bekasi gateway
-
-# 7. Jadwal dari distribusi terpasang dalam keadaan PAUSE. Tinjau lalu aktifkan:
-siaga-banjir-bekasi cron list
-siaga-banjir-bekasi cron resume siaga-watchdog
-siaga-banjir-bekasi cron resume siaga-briefing-pagi
-siaga-banjir-bekasi cron resume siaga-outlook-malam
-siaga-banjir-bekasi cron resume siaga-laporan-mingguan
-```
-
-Pembaruan: tarik repo terbaru lalu jalankan `hermes profile install ./smart-enviroment-kab-bekasi/hermes --force` (atau `hermes profile update` jika dipasang dari URL git). Memori, sesi, riwayat, dan `.env` Anda tidak tersentuh.
-
-### Variabel `.env`
-
-| Variabel | Fungsi |
-|---|---|
-| Kunci model (mis. `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`) | Diatur otomatis oleh `model` / `setup` |
-| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ALLOWED_USERS` | Bot dan siapa saja yang boleh memakainya |
-| `TELEGRAM_HOME_CHANNEL` | Grup petugas, tujuan peringatan & briefing cron |
-| `SIAGA_PETUGAS_IDS` | ID Telegram petugas yang boleh memverifikasi kejadian & mengirim siaran |
-| `SIAGA_SIARAN_CHAT_ID` | Kanal siaran warga (opsional) |
-| `SIAGA_ALARM_MIN` | Status pemicu watchdog: `waspada`, `siaga` (default), `awas` |
-| `SIAGA_COOLDOWN_JAM` | Jeda sebelum mengumumkan pemulihan (default 3 jam) |
-| `SIAGA_BASE_URL` | Sumber data (default dashboard Vercel) |
-
-## Model bebas: rekomendasi
-
-- **Chat dengan warga/petugas**: pilih model yang kuat dalam tool calling dan bahasa Indonesia.
-- **Cron** (watchdog, briefing): boleh model yang lebih murah lewat `cron.model` di `config.yaml`, karena pekerjaannya terstruktur dan skill-nya rinci.
-- **Cadangan**: isi `fallback_providers`, idealnya satu model lokal (Ollama) supaya agent tetap hidup saat kuota habis atau internet bermasalah ketika banjir.
-- Hitungan skor dilakukan di kode Python, bukan oleh model. Jadi status tetap konsisten apa pun model yang dipakai.
-
-## Ide pengembangan lanjutan (roadmap)
-
-**1. Multi-agent per peran (Kanban Hermes).** Pisahkan menjadi beberapa profil yang berkoordinasi lewat papan Kanban: *Analis Hidrometeorologi* (membaca data & tren), *Koordinator Lapangan* (posko, perahu, pompa, petugas piket), *Humas* (draf siaran, media sosial), dan *Verifikator Laporan*. Watchdog membuat tugas di papan, dan tiap agen mengerjakan bagiannya.
-
-**2. Sensor & CCTV lewat MCP.** Tambahkan server MCP untuk pos duga air (TMA) BBWS Citarum, sensor IoT genangan, dan snapshot CCTV jalan. Agent bisa membaca tinggi muka air nyata, bukan hanya model debit.
-
-**3. Verifikasi foto otomatis (vision).** Foto genangan dari warga dianalisis model vision untuk memperkirakan kedalaman, dicocokkan dengan lokasi dan data hujan, lalu dicatat sebagai kejadian. Wajah dan plat nomor diburamkan.
-
-**4. Kalibrasi berbasis bukti.** `siaga_evaluasi` sudah menghitung deteksi, alarm palsu, dan lead time. Langkah berikutnya: backtest otomatis pada banjir 2020, 2021, 2025, dan rob Desember 2024, lalu agent mengusulkan perubahan ambang sebagai Pull Request ke repo. Manusia yang memutuskan merge.
-
-**5. Rute evakuasi & titik pengungsian.** Data OpenStreetMap + daftar posko → agent menyarankan titik aman terdekat yang tidak melewati jalan tergenang.
-
-**6. Inventaris logistik.** Tabel stok perahu, pompa, tenda, dan makanan per kecamatan. Saat Siaga/Awas, agent menghitung kekurangan dan mengusulkan pergeseran antar-kecamatan.
-
-**7. Kanal warga multibahasa & suara.** WhatsApp, voice note (STT/TTS Hermes), bahasa Indonesia dan Sunda, untuk warga yang tidak nyaman mengetik.
-
-**8. Langganan per desa.** Warga mendaftarkan desanya dan hanya menerima peringatan untuk wilayahnya. Data langganan disimpan di plugin storage.
-
-**9. Prakiraan berbasis ML.** Model sederhana (gradient boosting) dilatih dari riwayat snapshot + kejadian untuk memprediksi probabilitas banjir 6–24 jam ke depan per kecamatan. Hasilnya menjadi faktor tambahan pada skor.
-
-**10. Tata kelola & audit.** Log semua siaran (sudah ada di `plugin-data/siaga_banjir/siaran.jsonl`), dasbor kinerja agent, evaluasi jawaban berkala (golden questions), dan batas biaya per hari.
-
-## Catatan
-- Status dari agent bersifat informatif. Status bencana resmi ditetapkan BPBD Kabupaten Bekasi.
-- Riwayat dan kejadian disimpan lokal di `~/.hermes/profiles/siaga-banjir-bekasi/plugin-data/siaga_banjir/riwayat.db`.
-- Plugin ini sudah diuji offline: skor Python = skor dashboard JS untuk 23 kecamatan, 11 tool, watchdog, hook, dan slash command. Uji di Hermes sungguhan (`hermes plugins doctor`) belum dilakukan.
+Kompatibilitas sudah dicek terhadap kode sumber Hermes v0.23.5. Uji di Hermes sungguhan (`plugins doctor`) dan dengan data live belum dilakukan.

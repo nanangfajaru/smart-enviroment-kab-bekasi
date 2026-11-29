@@ -1,8 +1,40 @@
-# Bekasi Siaga Banjir
+# Smart Environment Kabupaten Bekasi
 
-Dashboard realtime risiko banjir 23 kecamatan di Kabupaten Bekasi. Tugas mata kuliah Smart City, domain **Smart Environment**.
+Pusat data dan dashboard realtime enam bahaya lingkungan di 23 kecamatan Kabupaten Bekasi: **banjir, titik api, kualitas udara, cuaca ekstrem, kekeringan, dan gempa**. Website ini juga menjadi sumber data bagi tim AI Agent (Hermes). Tugas mata kuliah Smart City, domain **Smart Environment**.
 
-**Web:** https://bekasi-siaga-banjir.vercel.app
+**Halaman:** `index.html` (Siaga Banjir) · `lingkungan.html` (Indeks Lingkungan Terpadu)
+
+**Web (lama):** https://bekasi-siaga-banjir.vercel.app
+
+## Modul Smart Environment (Indeks Lingkungan Terpadu)
+
+Semua API luar diambil **di server Vercel**. Dashboard dan agent hanya membaca endpoint berikut. Semuanya dilayani satu fungsi `api/lingkungan.js` (lewat rewrite di `vercel.json`), supaya tetap di bawah batas 12 fungsi Vercel Hobby.
+
+| Endpoint | Isi | Sumber (di server) | Kunci |
+|---|---|---|---|
+| `/api/indeks` | Status terpadu 23 kecamatan, rekap 6 bahaya, bahaya ganda, aturan lintas agent | gabungan semua modul | – |
+| `/api/udara` | ISPU dari PM2.5/PM10 24 jam, prakiraan 48 jam, stasiun terukur terdekat | Open-Meteo Air Quality (CAMS) + WAQI | `WAQI_TOKEN` (opsional, untuk stasiun) |
+| `/api/titik-api` | Titik api 48 jam, kecamatan, FRP, arah asap & kecamatan terdampak | NASA FIRMS (MODIS/VIIRS) + angin Open-Meteo | `FIRMS_MAP_KEY` |
+| `/api/cuaca-ekstrem` | Suhu terasa, hembusan angin, hujan per jam, badai petir 24 jam ke depan | Open-Meteo Forecast | – |
+| `/api/gempa` | Gempa terbaru, jarak ke Bekasi, intensitas di Bekasi | BMKG data terbuka | – |
+| `/api/kekeringan` | Hari tanpa hujan, hujan 30/60/90 hari, neraca air, lengas tanah | Open-Meteo | – |
+
+**Memasang kunci** (Vercel → Settings → Environment Variables, lalu Redeploy):
+- `WAQI_TOKEN` dari https://aqicn.org/data-platform/token
+- `FIRMS_MAP_KEY` dari https://firms.modaps.eosdis.nasa.gov/api/map_key
+
+Tanpa kunci, halaman dan agent tetap jalan. Udara memakai model CAMS saja, sedangkan titik api tampil sebagai "belum aktif".
+
+**Aturan status:**
+- Udara: ISPU Tidak Sehat = Waspada, Sangat Tidak Sehat = Siaga, Berbahaya = Awas.
+- Titik api: 1 titik = Waspada; ≥3 titik atau FRP ≥20 MW = Siaga; ≥8 titik = Awas; kecamatan yang dilewati asap = Waspada.
+- Cuaca ekstrem: suhu terasa ≥42/46 °C, hembusan angin ≥45/60 km/jam, hujan ≥10/20 mm/jam, badai petir.
+- Kekeringan: Hari Tanpa Hujan kategori BMKG.
+- Gempa: berdasarkan intensitas di Bekasi atau magnitudo dan jarak.
+- Status terpadu: bahaya terburuk.
+- Aturan lintas agent: kekeringan mempertajam status titik api, dan hujan ≥50 mm dalam 6 jam menjadi peringatan dini banjir.
+
+Rincian lengkap ada di halaman `lingkungan.html`.
 
 ## Isi dashboard
 
@@ -118,14 +150,17 @@ curl https://<domain>/api/briefing
 
 **Biaya dan keamanan.** Endpoint `/api/agent` publik dan setiap pertanyaan memakai kredit API (±2–6 panggilan Claude per pertanyaan). Riwayat dibatasi 12 pesan × 1.500 karakter dan tidak disimpan di server. Atur batas pemakaian bulanan di console Anthropic.
 
-## Hermes Agent (model bebas)
+## Tim AI Agent Hermes (model bebas)
 
-Folder [`hermes/`](hermes/README.md) berisi agent pengelola siaga banjir untuk [Hermes Agent](https://hermes-agent.nousresearch.com) (Nous Research). Agent ini bisa memakai model apa pun dan berjalan di Telegram, WhatsApp, Discord, atau CLI. Isinya:
-- 11 tool data & analisis dengan rumus skor yang sama dengan dashboard
-- watchdog tiap 15 menit yang tidak memakai token AI saat kondisi aman
-- riwayat status, pencatatan kejadian, dan evaluasi akurasi peringatan
-- briefing terjadwal, serta siaran publik yang selalu meminta persetujuan petugas
+Folder [`hermes/`](hermes/README.md) berisi tim agent untuk [Hermes Agent](https://hermes-agent.nousresearch.com) (Nous Research). Model AI-nya bebas, dan agent bisa dipakai lewat Telegram, WhatsApp, Discord, atau CLI. Isinya:
+- **Koordinator** sebagai wajah di Telegram
+- **6 agent spesialis**: banjir, kualitas udara, titik api, cuaca ekstrem, gempa, kekeringan
 
-Pemasangan: `hermes profile install ./hermes --alias`. Langkah lengkap dan ide pengembangan ada di [hermes/README.md](hermes/README.md).
+Semua agent membaca data dari website ini. Masing-masing punya toolset, skill, dan watchdog sendiri yang tidak memakai token AI saat kondisi aman. Fitur lain:
+- briefing dan laporan terjadwal
+- delegasi analisis lintas bahaya
+- siaran publik yang selalu meminta persetujuan petugas
+
+Pemasangan: `hermes profile install ./hermes --alias`. Langkah lengkapnya ada di [hermes/README.md](hermes/README.md).
 
 Dashboard ini bersifat informatif dan bukan penetapan status bencana resmi.

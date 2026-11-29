@@ -1,35 +1,43 @@
-# Profil Hermes: Siaga Banjir Kabupaten Bekasi
-# Model BEBAS: jalankan `siaga-banjir-bekasi model` (atau `hermes -p siaga-banjir-bekasi model`)
-# untuk memilih penyedia & model apa pun — Nous Portal, OpenRouter, Anthropic, OpenAI, Gemini,
-# Kimi, GLM, MiniMax, NVIDIA NIM, atau model lokal (Ollama / LM Studio / vLLM).
+# Profil Hermes: Smart Environment Kabupaten Bekasi (Koordinator + 6 agent spesialis)
+# Model BEBAS: jalankan `smart-environment-bekasi model` untuk memilih penyedia & model apa pun —
+# Nous Portal, OpenRouter, Anthropic, OpenAI, Gemini, Kimi, GLM, NVIDIA NIM, atau model lokal (Ollama/vLLM).
 
 model:
-  provider: auto            # deteksi otomatis dari kredensial yang tersedia
+  provider: auto
 
-# Cadangan saat model utama gagal/kena limit (aktifkan & sesuaikan dengan `hermes fallback add`):
+# Cadangan saat model utama gagal/kena limit (aktifkan dengan `hermes fallback add`):
 # fallback_providers:
 #   - provider: openrouter
-#     model: <model-cadangan-di-openrouter>
-#   - provider: custom                     # model lokal, tetap jalan saat internet/kuota habis
-#     model: <nama-model-lokal>
+#     model: <model-cadangan>
+#   - provider: custom
+#     model: <model-lokal>
 #     base_url: http://localhost:11434/v1
 
-# Cron (watchdog, briefing, laporan) boleh memakai model lebih murah dari model chat:
+# Watchdog & briefing terjadwal boleh memakai model lebih murah dari model chat:
 # cron:
 #   model: <model-murah>
 #   model_provider: <penyedia>
 
 plugins:
   enabled:
-    - siaga_banjir
+    - siaga_banjir      # Agent Banjir
+    - lingkungan        # Koordinator + agent udara, titik api, cuaca ekstrem, gempa, kekeringan
   entries:
     siaga_banjir:
       settings:
-        inject_status: true   # sisipkan ringkasan status live ke percakapan saat status berubah
+        inject_status: false   # konteks otomatis diambil alih indeks terpadu (plugin lingkungan)
+    lingkungan:
+      settings:
+        inject_status: true
 
 # Variabel yang diteruskan ke skrip watchdog cron (nilainya di .env profil)
 terminal:
   env_passthrough:
+    - SMARTENV_BASE_URL
     - SIAGA_BASE_URL
     - SIAGA_ALARM_MIN
     - SIAGA_COOLDOWN_JAM
+    - LINGKUNGAN_MIN_UDARA
+    - LINGKUNGAN_MIN_TITIK_API
+    - LINGKUNGAN_MIN_CUACA_EKSTREM
+    - LINGKUNGAN_MIN_KEKERINGAN

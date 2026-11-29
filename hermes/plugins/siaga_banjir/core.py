@@ -104,7 +104,8 @@ def sekarang_wib() -> datetime:
 # --------------------------------------------------------------------------- data
 
 def base_url() -> str:
-    return os.environ.get("SIAGA_BASE_URL", "https://bekasi-siaga-banjir.vercel.app").rstrip("/")
+    # SMARTENV_BASE_URL = alamat website pusat data (dipakai bersama plugin lingkungan); SIAGA_BASE_URL untuk kompatibilitas lama.
+    return (os.environ.get("SMARTENV_BASE_URL") or os.environ.get("SIAGA_BASE_URL") or "https://bekasi-siaga-banjir.vercel.app").rstrip("/")
 
 
 _CACHE: dict[str, tuple[float, Any]] = {}
