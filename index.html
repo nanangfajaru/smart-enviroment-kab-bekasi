@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bekasi Siaga Banjir</title>
-<meta name="description" content="Dashboard realtime pemantauan risiko banjir Kabupaten Bekasi: cuaca BMKG, curah hujan, debit sungai, laporan warga, dan rekomendasi tindakan.">
+<title>Smart Environment Kabupaten Bekasi</title>
+<meta name="description" content="Dashboard realtime Smart Environment Kabupaten Bekasi: indeks terpadu, banjir, kualitas udara, titik api, cuaca ekstrem, gempa, dan kekeringan di 23 kecamatan.">
 <link rel="stylesheet" href="assets/vendor/leaflet.css">
 <link rel="stylesheet" href="assets/style.css">
 </head>
@@ -22,9 +22,8 @@
   <div class="wrap top-row">
     <div>
       <p class="kicker">Smart City · Smart Environment · Kabupaten Bekasi</p>
-      <h1>Bekasi Siaga Banjir</h1>
-      <p class="lead">Dashboard realtime risiko banjir 23 kecamatan: prakiraan cuaca BMKG, curah hujan, debit sungai, peringatan dini, dan laporan warga.</p>
-      <nav class="topnav" aria-label="Halaman"><a href="lingkungan.html">Indeks Lingkungan</a><a href="index.html" aria-current="page">Siaga Banjir</a></nav>
+      <h1>Smart Environment Kabupaten Bekasi</h1>
+      <p class="lead">Pemantauan realtime enam bahaya lingkungan di 23 kecamatan: banjir, kualitas udara, titik api, cuaca ekstrem, gempa, dan kekeringan. Data yang sama dibaca tim AI Agent.</p>
     </div>
     <div class="live">
       <span class="dot" id="liveDot"></span>
@@ -33,44 +32,68 @@
         <div class="live-v" id="updated">memuat…</div>
       </div>
       <button id="refresh" type="button">Muat ulang</button>
-      <button id="monBtn" type="button" class="mon-btn" title="Tampilan layar penuh untuk monitor besar, selalu live dan memuat ulang otomatis">⛶ Mode monitor</button>
+      <button id="monBtn" type="button" class="mon-btn" title="Tampilan layar penuh dashboard banjir untuk monitor besar, selalu live dan memuat ulang otomatis">⛶ Mode monitor</button>
     </div>
   </div>
 </header>
-
-<div class="simbar" id="simbar">
-  <div class="wrap sim-row">
-    <div class="seg" role="group" aria-label="Mode tampilan">
-      <button type="button" data-mode="live" aria-pressed="true">Live</button>
-      <button type="button" data-mode="tanggal" aria-pressed="false">Simulasi tanggal</button>
-      <button type="button" data-mode="manual" aria-pressed="false">Simulasi manual</button>
-    </div>
-    <div class="sim-tgl" id="simTgl" hidden>
-      <input type="date" id="simDate" aria-label="Tanggal simulasi">
-      <div class="chips" role="group" aria-label="Pilihan tanggal">
-        <button type="button" data-d="+0">Hari ini</button>
-        <button type="button" data-d="+1">Besok</button>
-        <button type="button" data-d="+2">Lusa</button>
-        <button type="button" data-d="+7">7 hari lagi</button>
-        <button type="button" data-d="+14">14 hari lagi</button>
-        <span class="chips-l">Putar ulang banjir:</span>
-        <button type="button" data-d="2020-01-01">1 Jan 2020</button>
-        <button type="button" data-d="2021-02-20">20 Feb 2021</button>
-        <button type="button" data-d="2024-12-15">15 Des 2024 (rob)</button>
-        <button type="button" data-d="2025-03-04">4 Mar 2025</button>
-      </div>
-      <span class="sim-info" id="simInfo"></span>
-    </div>
-    <div class="sim-ctl" id="simCtl" hidden>
-      <label>Tambahan hujan <b id="simRainV">0</b> mm/hari <input type="range" id="simRain" min="0" max="200" step="10" value="0"></label>
-      <label>Debit sungai <b id="simRiverV">1,0</b>× <input type="range" id="simRiver" min="1" max="15" step="0.5" value="1"></label>
-      <label>Tambahan muka laut <b id="simLautV">0,00</b> m <input type="range" id="simLaut" min="0" max="1" step="0.05" value="0"></label>
-      <span class="sim-note">Data asli tidak berubah. Simulasi hanya untuk peragaan.</span>
-    </div>
-  </div>
-</div>
+<nav class="tabbar" aria-label="Bahaya lingkungan"><div class="wrap tabs" role="tablist"><a class="tab" id="t-terpadu" href="#terpadu" role="tab" data-tab="terpadu"><span class="tdot" data-dot="terpadu"></span>Terpadu</a><a class="tab" id="t-banjir" href="#banjir" role="tab" data-tab="banjir"><span class="tdot" data-dot="banjir"></span>Banjir</a><a class="tab" id="t-udara" href="#udara" role="tab" data-tab="udara"><span class="tdot" data-dot="udara"></span>Udara</a><a class="tab" id="t-titik-api" href="#titik-api" role="tab" data-tab="titik-api"><span class="tdot" data-dot="titik-api"></span>Titik Api</a><a class="tab" id="t-cuaca" href="#cuaca" role="tab" data-tab="cuaca"><span class="tdot" data-dot="cuaca"></span>Cuaca Ekstrem</a><a class="tab" id="t-gempa" href="#gempa" role="tab" data-tab="gempa"><span class="tdot" data-dot="gempa"></span>Gempa</a><a class="tab" id="t-kekeringan" href="#kekeringan" role="tab" data-tab="kekeringan"><span class="tdot" data-dot="kekeringan"></span>Kekeringan</a></div></nav>
 
 <main class="wrap">
+  <div class="panel" id="p-terpadu" data-tab="terpadu" role="tabpanel" aria-labelledby="t-terpadu" hidden>
+    <section class="kpis lk-kpis" id="terpadu-kpis" aria-live="polite"></section>
+    <div id="terpadu-notice"></div>
+    <section class="grid-2 map-row">
+      <div class="card map-card">
+        <div class="card-h"><h2>Peta bahaya per kecamatan</h2><div class="lk-seg" id="terpadu-lyr" role="group" aria-label="Lapisan peta"></div></div>
+        <div class="lk-map" id="terpadu-map" role="img" aria-label="Peta status bahaya lingkungan per kecamatan"></div>
+        <p class="note">Lingkaran = titik pantau kecamatan, warna = status lapisan yang dipilih. Titik merah kecil = titik api satelit 48 jam. Kotak berangka = stasiun udara terukur (AQI). Klik untuk detail.</p>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>Perlu perhatian</h2><span class="sub">bahaya ganda &amp; aturan lintas agent</span></div>
+        <div id="terpadu-side" class="list"></div>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-h"><h2>Peringkat indeks terpadu</h2><span class="sub">status = bahaya terburuk · skor = jumlah tingkat enam bahaya (0–18) · klik baris untuk detail</span></div>
+      <div class="table-wrap"><table id="terpadu-tbl"></table></div>
+    </section>
+    <section class="card about"><h2>Cara indeks terpadu dihitung</h2><div id="terpadu-about"></div><p class="status-key" id="terpadu-key"></p>
+      <p class="muted">Informatif untuk tugas Smart City, bukan penetapan status resmi. Status bencana resmi ditetapkan BPBD Kabupaten Bekasi; kualitas udara resmi oleh KLHK/DLH; informasi gempa resmi dari BMKG.</p></section>
+  </div>
+
+  <div class="panel" id="p-banjir" data-tab="banjir" role="tabpanel" aria-labelledby="t-banjir" hidden>
+  <div class="simbar" id="simbar">
+    <div class="wrap sim-row">
+      <div class="seg" role="group" aria-label="Mode tampilan">
+        <button type="button" data-mode="live" aria-pressed="true">Live</button>
+        <button type="button" data-mode="tanggal" aria-pressed="false">Simulasi tanggal</button>
+        <button type="button" data-mode="manual" aria-pressed="false">Simulasi manual</button>
+      </div>
+      <div class="sim-tgl" id="simTgl" hidden>
+        <input type="date" id="simDate" aria-label="Tanggal simulasi">
+        <div class="chips" role="group" aria-label="Pilihan tanggal">
+          <button type="button" data-d="+0">Hari ini</button>
+          <button type="button" data-d="+1">Besok</button>
+          <button type="button" data-d="+2">Lusa</button>
+          <button type="button" data-d="+7">7 hari lagi</button>
+          <button type="button" data-d="+14">14 hari lagi</button>
+          <span class="chips-l">Putar ulang banjir:</span>
+          <button type="button" data-d="2020-01-01">1 Jan 2020</button>
+          <button type="button" data-d="2021-02-20">20 Feb 2021</button>
+          <button type="button" data-d="2024-12-15">15 Des 2024 (rob)</button>
+          <button type="button" data-d="2025-03-04">4 Mar 2025</button>
+        </div>
+        <span class="sim-info" id="simInfo"></span>
+      </div>
+      <div class="sim-ctl" id="simCtl" hidden>
+        <label>Tambahan hujan <b id="simRainV">0</b> mm/hari <input type="range" id="simRain" min="0" max="200" step="10" value="0"></label>
+        <label>Debit sungai <b id="simRiverV">1,0</b>× <input type="range" id="simRiver" min="1" max="15" step="0.5" value="1"></label>
+        <label>Tambahan muka laut <b id="simLautV">0,00</b> m <input type="range" id="simLaut" min="0" max="1" step="0.05" value="0"></label>
+        <span class="sim-note">Data asli tidak berubah. Simulasi hanya untuk peragaan.</span>
+      </div>
+    </div>
+  </div>
+
 
   <section class="card ind-card">
     <div class="card-h"><h2>Indikator yang dipantau</h2><span class="sub">nilai saat ini · cara masuk ke skor · sumber &amp; frekuensi pembaruan · halaman memuat ulang otomatis tiap 10 menit</span></div>
@@ -155,20 +178,127 @@
   </section>
 
   <section class="card about">
-    <h2>Sumber data (live)</h2>
+    <h2>Sumber data banjir (live)</h2>
     <ul class="src">
       <li><b>BMKG</b> – Prakiraan cuaca per desa (<code>api.bmkg.go.id/publik/prakiraan-cuaca</code>) dan peringatan dini cuaca (<code>bmkg.go.id/alerts/nowcast</code>). Sumber: BMKG.</li>
       <li><b>Open-Meteo</b> – Curah hujan per jam dan elevasi (<code>api.open-meteo.com</code>), debit sungai model GloFAS (<code>flood-api.open-meteo.com</code>), dan tinggi muka laut/pasang surut model SMOC (<code>marine-api.open-meteo.com</code>).</li>
       <li><b>PetaBencana.id</b> – Laporan banjir dari warga (<code>api.petabencana.id/reports</code>).</li>
     </ul>
-    <p class="muted">Kode sumber: <a href="https://github.com/nanangfajaru/smart-enviroment-kab-bekasi">github.com/nanangfajaru/smart-enviroment-kab-bekasi</a></p>
   </section>
+  </div>
+  <div class="panel" id="p-udara" data-tab="udara" role="tabpanel" aria-labelledby="t-udara" hidden>
+    <section class="kpis lk-kpis lk-kpis4" id="udara-kpis" aria-live="polite"></section>
+    <section class="grid-2 map-row">
+      <div class="card map-card">
+        <div class="card-h"><h2>Peta kualitas udara</h2><span class="sub">status per kecamatan + stasiun terukur</span></div>
+        <div class="lk-map" id="udara-map" role="img" aria-label="Peta kualitas udara Kabupaten Bekasi"></div>
+        <p class="note" id="udara-mapnote"></p>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>Stasiun terukur</h2><span class="sub">pengukuran sensor (WAQI) · AQI skala US-EPA</span></div>
+        <div id="udara-side" class="list"></div>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-h"><h2>Kualitas udara per kecamatan</h2><span class="sub">ISPU dari rata-rata 24 jam PM2.5 &amp; PM10 · urut dari terburuk</span></div>
+      <div class="table-wrap tbl-scroll"><table id="udara-tbl"></table></div>
+      <p class="note" id="udara-note"></p>
+    </section>
+    <section class="card about"><h2>Cara status dihitung &amp; sumber data</h2><div id="udara-about"></div></section>
+  </div>
+
+  <div class="panel" id="p-titik-api" data-tab="titik-api" role="tabpanel" aria-labelledby="t-titik-api" hidden>
+    <section class="kpis lk-kpis lk-kpis4" id="titik-api-kpis" aria-live="polite"></section>
+    <section class="grid-2 map-row">
+      <div class="card map-card">
+        <div class="card-h"><h2>Peta titik api</h2><span class="sub">satelit NASA FIRMS · 48 jam · arah asap</span></div>
+        <div class="lk-map" id="titik-api-map" role="img" aria-label="Peta titik api Kabupaten Bekasi"></div>
+        <p class="note" id="titik-api-mapnote"></p>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>Deteksi terbaru</h2><span class="sub">waktu WIB · keyakinan · kekuatan api (FRP)</span></div>
+        <div id="titik-api-side" class="list"></div>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-h"><h2>Status per kecamatan</h2><span class="sub">titik api 24 jam &amp; paparan asap</span></div>
+      <div class="table-wrap tbl-scroll"><table id="titik-api-tbl"></table></div>
+      <p class="note" id="titik-api-note"></p>
+    </section>
+    <section class="card about"><h2>Cara status dihitung &amp; sumber data</h2><div id="titik-api-about"></div></section>
+  </div>
+
+  <div class="panel" id="p-cuaca" data-tab="cuaca" role="tabpanel" aria-labelledby="t-cuaca" hidden>
+    <section class="kpis lk-kpis lk-kpis4" id="cuaca-kpis" aria-live="polite"></section>
+    <section class="grid-2 map-row">
+      <div class="card map-card">
+        <div class="card-h"><h2>Peta cuaca ekstrem</h2><span class="sub">status 24 jam ke depan</span></div>
+        <div class="lk-map" id="cuaca-map" role="img" aria-label="Peta cuaca ekstrem Kabupaten Bekasi"></div>
+        <p class="note" id="cuaca-mapnote"></p>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>Waktu kritis</h2><span class="sub">puncak bahaya berikutnya</span></div>
+        <div id="cuaca-side" class="list"></div>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-h"><h2>Cuaca ekstrem 24 jam ke depan</h2><span class="sub">suhu terasa · angin · hujan per jam · petir · UV</span></div>
+      <div class="table-wrap tbl-scroll"><table id="cuaca-tbl"></table></div>
+      <p class="note" id="cuaca-note"></p>
+    </section>
+    <section class="card about"><h2>Cara status dihitung &amp; sumber data</h2><div id="cuaca-about"></div></section>
+  </div>
+
+  <div class="panel" id="p-gempa" data-tab="gempa" role="tabpanel" aria-labelledby="t-gempa" hidden>
+    <section class="kpis lk-kpis lk-kpis4" id="gempa-kpis" aria-live="polite"></section>
+    <section class="grid-2 map-row">
+      <div class="card map-card">
+        <div class="card-h"><h2>Peta gempa</h2><span class="sub">pusat gempa terbaru BMKG relatif terhadap Bekasi</span></div>
+        <div class="lk-map" id="gempa-map" role="img" aria-label="Peta gempa Kabupaten Bekasi"></div>
+        <p class="note" id="gempa-mapnote"></p>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>Gempa terbaru</h2><span class="sub">BMKG · jarak &amp; intensitas di Bekasi</span></div>
+        <div id="gempa-side" class="list"></div>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-h"><h2>Daftar gempa</h2><span class="sub">gempa M5+ dan gempa dirasakan terbaru</span></div>
+      <div class="table-wrap tbl-scroll"><table id="gempa-tbl"></table></div>
+      <p class="note" id="gempa-note"></p>
+    </section>
+    <section class="card about"><h2>Cara status dihitung &amp; sumber data</h2><div id="gempa-about"></div></section>
+  </div>
+
+  <div class="panel" id="p-kekeringan" data-tab="kekeringan" role="tabpanel" aria-labelledby="t-kekeringan" hidden>
+    <section class="kpis lk-kpis lk-kpis4" id="kekeringan-kpis" aria-live="polite"></section>
+    <section class="grid-2 map-row">
+      <div class="card map-card">
+        <div class="card-h"><h2>Peta kekeringan</h2><span class="sub">hari tanpa hujan per kecamatan</span></div>
+        <div class="lk-map" id="kekeringan-map" role="img" aria-label="Peta kekeringan Kabupaten Bekasi"></div>
+        <p class="note" id="kekeringan-mapnote"></p>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>Perlu perhatian</h2><span class="sub">kecamatan terkering &amp; fokus pertanian</span></div>
+        <div id="kekeringan-side" class="list"></div>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-h"><h2>Kekeringan per kecamatan</h2><span class="sub">hari tanpa hujan · neraca air 30 hari · ★ = fokus pertanian</span></div>
+      <div class="table-wrap tbl-scroll"><table id="kekeringan-tbl"></table></div>
+      <p class="note" id="kekeringan-note"></p>
+    </section>
+    <section class="card about"><h2>Cara status dihitung &amp; sumber data</h2><div id="kekeringan-about"></div></section>
+  </div>
+
+  <p class="muted src-foot">Kode sumber: <a href="https://github.com/nanangfajaru/smart-enviroment-kab-bekasi">github.com/nanangfajaru/smart-enviroment-kab-bekasi</a> · Endpoint JSON: <code>/api/indeks</code> <code>/api/udara</code> <code>/api/titik-api</code> <code>/api/cuaca-ekstrem</code> <code>/api/gempa</code> <code>/api/kekeringan</code> <code>/api/cuaca</code> <code>/api/sungai</code> <code>/api/laut</code></p>
 </main>
-<footer class="wrap foot">Bekasi Siaga Banjir · Smart Environment Kabupaten Bekasi · data diperbarui otomatis setiap 10 menit</footer>
+<footer class="wrap foot">Smart Environment Kabupaten Bekasi · data diperbarui otomatis setiap 10 menit</footer>
 
 <script src="assets/vendor/leaflet.js"></script>
 <script src="assets/vendor/chart.umd.min.js"></script>
 <script src="assets/app.js"></script>
+<script src="assets/dashboard.js"></script>
 <script src="assets/agent.js"></script>
 </body>
 </html>
