@@ -44,8 +44,8 @@ hermes/
 curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash
 
 # 2. Ambil repo ini dan pasang profilnya
-git clone https://github.com/nanangfajaru/bekasi-siaga-banjir.git
-hermes profile install ./bekasi-siaga-banjir/hermes --alias
+git clone https://github.com/nanangfajaru/smart-enviroment-kab-bekasi.git
+hermes profile install ./smart-enviroment-kab-bekasi/hermes --alias
 
 # 3. Pilih model, bebas penyedianya
 siaga-banjir-bekasi model          # = hermes -p siaga-banjir-bekasi model
@@ -69,7 +69,7 @@ siaga-banjir-bekasi cron resume siaga-outlook-malam
 siaga-banjir-bekasi cron resume siaga-laporan-mingguan
 ```
 
-Pembaruan: tarik repo terbaru lalu jalankan `hermes profile install ./bekasi-siaga-banjir/hermes --force` (atau `hermes profile update` jika dipasang dari URL git). Memori, sesi, riwayat, dan `.env` Anda tidak tersentuh.
+Pembaruan: tarik repo terbaru lalu jalankan `hermes profile install ./smart-enviroment-kab-bekasi/hermes --force` (atau `hermes profile update` jika dipasang dari URL git). Memori, sesi, riwayat, dan `.env` Anda tidak tersentuh.
 
 ### Variabel `.env`
 
