@@ -131,10 +131,11 @@ export function udara() {
       const dekat = st.stasiun.filter((s) => s.segar).map((s) => ({ s, d: jarakKm(k.lat, k.lon, s.lat, s.lon) })).filter((x) => x.d <= 12).sort((a, b) => a.d - b.d)[0];
       const stModel = model ? statusIspu(model.ispu) : "normal";
       const stStasiun = dekat ? statusAqiUs(dekat.s.aqiUs) : "normal";
-      const status = maxStatus(stModel, stStasiun);
+      // Pengukuran mengalahkan model: bila ada stasiun segar ≤12 km, status mengikuti stasiun.
+      const status = dekat ? stStasiun : stModel;
       const faktor = [];
-      if (model && rank(statusIspu(model.ispu))) faktor.push(`ISPU model ${model.ispu} (${model.kategori})`);
-      if (dekat && rank(stStasiun)) faktor.push(`stasiun ${dekat.s.nama}: AQI ${dekat.s.aqiUs} (${dekat.s.kategori})`);
+      if (dekat) faktor.push(`terukur stasiun ${dekat.s.nama} (${r1(dekat.d)} km): AQI ${dekat.s.aqiUs} – ${dekat.s.kategori}`);
+      else if (model && rank(stModel)) faktor.push(`ISPU model ${model.ispu} (${model.kategori}), belum dikonfirmasi stasiun`);
       if (model && rank(statusIspu(model.prakiraan48Jam.ispuMaks)) > rank(status)) faktor.push(`prakiraan memburuk: ISPU ${model.prakiraan48Jam.ispuMaks} sekitar ${model.prakiraan48Jam.waktu.slice(5).replace("T", " ")}`);
       return {
         id: k.id, nama: k.nama, lat: k.lat, lon: k.lon, status, faktor, model,
@@ -148,7 +149,7 @@ export function udara() {
         model: "Open-Meteo Air Quality (CAMS global, resolusi ±45 km, prakiraan 5 hari, diperbarui 2×/hari)",
         stasiun: st.aktif ? "World Air Quality Index (aqicn.org), pengukuran sensor" : `Stasiun terukur belum aktif${st.perluKunci ? ` (isi ${st.perluKunci} di Vercel)` : st.error ? `: ${st.error}` : ""}`,
       },
-      catatan: "ISPU dihitung dari rata-rata 24 jam PM2.5 & PM10 model CAMS; model global bersifat perkiraan dan cenderung halus antar-kecamatan. Status kecamatan memakai nilai terburuk antara model dan stasiun terukur terdekat (≤12 km).",
+      catatan: "Status kecamatan mengikuti pengukuran stasiun terdekat (≤12 km, data ≤6 jam) bila ada; selain itu memakai ISPU model CAMS (rata-rata 24 jam PM2.5 & PM10). Model global beresolusi kasar dan bisa jauh berbeda dari pengukuran, jadi angka model hanya perkiraan.",
       stasiun: st, kecamatan,
     };
   });
@@ -181,7 +182,8 @@ export function cuacaEkstrem() {
       else if (gust?.nilai >= 45) tambah(1, `angin kencang: hembusan ${r1(gust.nilai, 0)} km/jam pukul ${jam(gust.waktu)}`);
       if (hujanJam?.nilai >= 20) tambah(2, `hujan sangat lebat ${r1(hujanJam.nilai)} mm/jam pukul ${jam(hujanJam.waktu)}`);
       else if (hujanJam?.nilai >= 10) tambah(1, `hujan lebat ${r1(hujanJam.nilai)} mm/jam pukul ${jam(hujanJam.waktu)}`);
-      if (petirJ != null) tambah(1, `potensi badai petir mulai pukul ${jam(h.time[petirJ])}`);
+      // Badai petir sore lazim di musim hujan: hanya menambah poin bila ada faktor ekstrem lain.
+      if (petirJ != null && skor > 0) tambah(1, `potensi badai petir mulai pukul ${jam(h.time[petirJ])}`);
       const status = skor >= 5 ? "awas" : skor >= 3 ? "siaga" : skor >= 1 ? "waspada" : "normal";
       return {
         id: k.id, nama: k.nama, lat: k.lat, lon: k.lon, status, skor, faktor: faktor.map((f) => f.ket),
@@ -196,7 +198,7 @@ export function cuacaEkstrem() {
     return {
       modul: "cuaca-ekstrem", diperbarui: new Date().toISOString(), ok: true,
       sumber: "Open-Meteo Forecast (model cuaca terbaik untuk lokasi, per jam)",
-      ambang: "Suhu terasa ≥42°C +1, ≥46°C +2 · hembusan angin ≥45 km/jam +1, ≥60 +2 · hujan ≥10 mm/jam +1, ≥20 +2 (kategori BMKG lebat/sangat lebat) · badai petir +1. Status: 1–2 Waspada, 3–4 Siaga, ≥5 Awas. UV ≥11 ditampilkan sebagai informasi.",
+      ambang: "Suhu terasa ≥42°C +1, ≥46°C +2 · hembusan angin ≥45 km/jam +1, ≥60 +2 · hujan ≥10 mm/jam +1, ≥20 +2 (kategori BMKG lebat/sangat lebat) · badai petir +1 bila ada faktor lain. Status: 1–2 Waspada, 3–4 Siaga, ≥5 Awas. UV ≥11 ditampilkan sebagai informasi.",
       kecamatan,
     };
   });
