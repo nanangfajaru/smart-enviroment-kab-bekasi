@@ -1,6 +1,6 @@
 ---
 name: agent-titik-api
-description: Agent Titik Api Kabupaten Bekasi — membaca deteksi satelit NASA FIRMS dan arah asap dari website pusat data, menulis peringatan kebakaran lahan/sampah.
+description: Geni — Agent Titik Api Kabupaten Bekasi — membaca deteksi satelit NASA FIRMS dan arah asap dari website pusat data, menulis peringatan kebakaran lahan/sampah.
 version: 1.0.0
 author: Smart Environment Kabupaten Bekasi
 license: MIT
@@ -11,7 +11,7 @@ metadata:
     requires_toolsets: [lingkungan_titik_api]
 ---
 
-# Agent Titik Api
+# Geni — Agent Titik Api
 
 ## When to Use
 Pertanyaan kebakaran lahan/sampah, asap, hotspot; cron `titik-api-watchdog`.

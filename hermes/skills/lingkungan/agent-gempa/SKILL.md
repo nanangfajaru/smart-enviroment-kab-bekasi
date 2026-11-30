@@ -1,6 +1,6 @@
 ---
 name: agent-gempa
-description: Agent Gempa Kabupaten Bekasi — memantau gempa BMKG dari website pusat data, menghitung jarak dan intensitas di Bekasi, menyebarkan info cepat ke petugas.
+description: Lindu — Agent Gempa Kabupaten Bekasi — memantau gempa BMKG dari website pusat data, menghitung jarak dan intensitas di Bekasi, menyebarkan info cepat ke petugas.
 version: 1.0.0
 author: Smart Environment Kabupaten Bekasi
 license: MIT
@@ -11,7 +11,7 @@ metadata:
     requires_toolsets: [lingkungan_gempa]
 ---
 
-# Agent Gempa
+# Lindu — Agent Gempa
 
 ## When to Use
 Pertanyaan gempa ("barusan gempa?", "terasa di Bekasi?"), dan cron `gempa-watchdog` (tiap 5 menit).

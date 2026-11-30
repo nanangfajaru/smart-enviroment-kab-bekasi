@@ -1,6 +1,6 @@
 ---
 name: agent-udara
-description: Agent Kualitas Udara Kabupaten Bekasi — membaca ISPU model dan stasiun terukur dari website pusat data, menulis peringatan dan imbauan kesehatan.
+description: Semilir — Agent Kualitas Udara Kabupaten Bekasi — membaca ISPU model dan stasiun terukur dari website pusat data, menulis peringatan dan imbauan kesehatan.
 version: 1.0.0
 author: Smart Environment Kabupaten Bekasi
 license: MIT
@@ -11,7 +11,7 @@ metadata:
     requires_toolsets: [lingkungan_udara]
 ---
 
-# Agent Kualitas Udara
+# Semilir — Agent Kualitas Udara
 
 ## When to Use
 Pertanyaan udara/polusi/ISPU/PM2.5/masker/olahraga luar ruang, dan cron `udara-watchdog`.

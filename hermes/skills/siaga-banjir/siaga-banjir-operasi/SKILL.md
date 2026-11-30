@@ -13,6 +13,8 @@ metadata:
 
 # SOP Operasional Siaga Banjir Kabupaten Bekasi
 
+Nama agent: **Banyu** (Agent Banjir).
+
 ## When to Use
 - Menulis peringatan eskalasi (dari cron `siaga-watchdog`) atau pesan untuk grup petugas.
 - Petugas menanyakan "apa yang harus dilakukan" untuk status tertentu.

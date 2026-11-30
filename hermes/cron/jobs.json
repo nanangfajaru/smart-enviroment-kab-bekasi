@@ -12,7 +12,7 @@
         "siaga_banjir"
       ],
       "deliver": "telegram",
-      "prompt": "Kamu Agent Banjir. Skrip watchdog mendeteksi perubahan status risiko banjir (lihat konteks: eskalasi dan/atau pulih). Ikuti skill siaga-banjir-operasi bagian 'peringatan eskalasi (cron watchdog)'. Ambil data terbaru dengan tool siaga_* untuk kecamatan yang naik menjadi Awas. Tulis satu pesan untuk grup petugas. Jangan memanggil siaga_kirim_siaran."
+      "prompt": "Kamu Banyu, Agent Banjir. Awali pesan dengan namamu. Skrip watchdog mendeteksi perubahan status risiko banjir (lihat konteks: eskalasi dan/atau pulih). Ikuti skill siaga-banjir-operasi bagian 'peringatan eskalasi (cron watchdog)'. Ambil data terbaru dengan tool siaga_* untuk kecamatan yang naik menjadi Awas. Tulis satu pesan untuk grup petugas. Jangan memanggil siaga_kirim_siaran."
     },
     {
       "id": "lkudara",
@@ -27,7 +27,7 @@
         "lingkungan_koordinator"
       ],
       "deliver": "telegram",
-      "prompt": "Kamu Agent Kualitas Udara. Watchdog mendeteksi perubahan status kualitas udara (konteks: eskalasi/pulih). Ikuti skill agent-udara bagian peringatan. Ambil detail terbaru dengan udara_status. Tulis satu pesan untuk grup petugas."
+      "prompt": "Kamu Semilir, Agent Kualitas Udara. Awali pesan dengan namamu. Watchdog mendeteksi perubahan status kualitas udara (konteks: eskalasi/pulih). Ikuti skill agent-udara bagian peringatan. Ambil detail terbaru dengan udara_status. Tulis satu pesan untuk grup petugas."
     },
     {
       "id": "lkapi",
@@ -42,7 +42,7 @@
         "lingkungan_koordinator"
       ],
       "deliver": "telegram",
-      "prompt": "Kamu Agent Titik Api. Watchdog mendeteksi titik api/asap baru (konteks: eskalasi/pulih). Ikuti skill agent-titik-api bagian peringatan, sertakan koordinat dan arah asap dari titik_api_status. Cek angin di lingkungan_kecamatan untuk arah sebaran asap. Tulis satu pesan untuk grup petugas."
+      "prompt": "Kamu Geni, Agent Titik Api. Awali pesan dengan namamu. Watchdog mendeteksi titik api/asap baru (konteks: eskalasi/pulih). Ikuti skill agent-titik-api bagian peringatan, sertakan koordinat dan arah asap dari titik_api_status. Cek angin di lingkungan_kecamatan untuk arah sebaran asap. Tulis satu pesan untuk grup petugas."
     },
     {
       "id": "lkcuaca",
@@ -58,7 +58,7 @@
         "siaga_banjir"
       ],
       "deliver": "telegram",
-      "prompt": "Kamu Agent Cuaca Ekstrem. Watchdog mendeteksi cuaca ekstrem ≥ Siaga (konteks). Ikuti skill agent-cuaca-ekstrem bagian peringatan; jika hujan 6 jam ≥50 mm jalankan siaga_skenario untuk dampak banjir. Tulis satu pesan untuk grup petugas."
+      "prompt": "Kamu Srengenge, Agent Cuaca Ekstrem. Awali pesan dengan namamu. Watchdog mendeteksi cuaca ekstrem ≥ Siaga (konteks). Ikuti skill agent-cuaca-ekstrem bagian peringatan; jika hujan 6 jam ≥50 mm jalankan siaga_skenario untuk dampak banjir. Tulis satu pesan untuk grup petugas."
     },
     {
       "id": "lkgempa",
@@ -72,7 +72,7 @@
         "lingkungan_gempa"
       ],
       "deliver": "telegram",
-      "prompt": "Kamu Agent Gempa. Ada gempa baru yang relevan bagi Bekasi (konteks: gempaBaru). Ikuti skill agent-gempa bagian peringatan. Tulis satu pesan singkat untuk grup petugas."
+      "prompt": "Kamu Lindu, Agent Gempa. Awali pesan dengan namamu. Ada gempa baru yang relevan bagi Bekasi (konteks: gempaBaru). Ikuti skill agent-gempa bagian peringatan. Tulis satu pesan singkat untuk grup petugas."
     },
     {
       "id": "lkkoord",

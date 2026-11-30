@@ -9,13 +9,13 @@ Tim AI Agent berbasis [Hermes Agent](https://hermes-agent.nousresearch.com) (Nou
 | Agent | Perintah Telegram | Toolset | Skill | Watchdog (cron) | Endpoint yang dibaca |
 |---|---|---|---|---|---|
 | **Koordinator** (wajah di Telegram) | `/koordinator` atau chat biasa | `lingkungan_koordinator` | `lingkungan-koordinator` | tiap 30 menit: bahaya ganda & peringatan dini banjir | `/api/indeks` |
-| Banjir | `/banjir` | `siaga_banjir` | `siaga-banjir-operasi` | tiap 15 menit | `/api/cuaca`, `/api/sungai`, `/api/laut`, ... |
-| Kualitas udara | `/udara` | `lingkungan_udara` | `agent-udara` | tiap 1 jam | `/api/udara` |
-| Titik api | `/titikapi` | `lingkungan_titik_api` | `agent-titik-api` | tiap 30 menit | `/api/titik-api` |
-| Cuaca ekstrem | `/cuaca` | `lingkungan_cuaca` | `agent-cuaca-ekstrem` | tiap 30 menit | `/api/cuaca-ekstrem` |
-| Gempa | `/gempa` | `lingkungan_gempa` | `agent-gempa` | tiap 5 menit | `/api/gempa` |
+| **Banyu** – Banjir | `/banyu` (`/banjir`) | `siaga_banjir` | `siaga-banjir-operasi` | tiap 15 menit | `/api/cuaca`, `/api/sungai`, `/api/laut`, ... |
+| **Semilir** – Kualitas udara | `/semilir` (`/udara`) | `lingkungan_udara` | `agent-udara` | tiap 1 jam | `/api/udara` |
+| **Geni** – Titik api | `/geni` (`/titikapi`) | `lingkungan_titik_api` | `agent-titik-api` | tiap 30 menit | `/api/titik-api` |
+| **Srengenge** – Cuaca ekstrem | `/srengenge` (`/cuaca`) | `lingkungan_cuaca` | `agent-cuaca-ekstrem` | tiap 30 menit | `/api/cuaca-ekstrem` |
+| **Lindu** – Gempa | `/lindu` (`/gempa`) | `lingkungan_gempa` | `agent-gempa` | tiap 5 menit | `/api/gempa` |
 
-Bicara langsung dengan satu agent: `/udara kualitas udara Cibitung besok?`. Tanpa pertanyaan (`/gempa`) agent memberi ringkasan statusnya. Chat biasa dijawab Koordinator.
+Bicara langsung dengan satu agent: `/semilir kualitas udara Cibitung besok?`. Tanpa pertanyaan (`/lindu`) agent memberi ringkasan statusnya. Chat biasa dijawab Koordinator.
 
 Jadwal Koordinator: briefing pagi 06.00, outlook malam 17.00, dan laporan mingguan Senin 07.00 WIB.
 

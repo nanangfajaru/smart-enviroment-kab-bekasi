@@ -1,1 +1,1 @@
-Perintah untuk berbicara langsung dengan setiap agent di Telegram/CLI: /koordinator, /banjir, /udara, /titikapi, /cuaca, /gempa.
+Perintah untuk berbicara langsung dengan setiap agent: /koordinator, /banyu (banjir), /semilir (udara), /geni (titik api), /srengenge (cuaca), /lindu (gempa). Alias: /banjir /udara /titikapi /cuaca /gempa.
