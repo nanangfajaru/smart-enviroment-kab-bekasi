@@ -4,6 +4,8 @@ Toolset per agent (dipakai cron untuk membatasi peran tiap agent spesialis):
   lingkungan_koordinator · lingkungan_udara · lingkungan_titik_api · lingkungan_cuaca · lingkungan_gempa · lingkungan_kekeringan
 Hook pre_llm_call menyisipkan ringkasan Indeks Lingkungan Terpadu (hanya saat berubah).
 Slash command /lingkungan [kecamatan] menampilkan status tanpa memanggil model.
+Slash command /simulasi [daftar | <skenario> [menit] | stop] menyalakan mode uji: semua agent & watchdog
+membaca data skenario dari website (?sim=), memakai alarm terpisah, dan menandai pesan [SIMULASI].
 """
 
 from __future__ import annotations
@@ -15,18 +17,24 @@ from . import core, tools
 
 logger = logging.getLogger(__name__)
 _terakhir: dict[str, str] = {}
-_snap: tuple[float, str] | None = None
+_snap: tuple[float, str, str] | None = None
 
 
 def _teks() -> str | None:
     global _snap
-    if _snap and time.time() - _snap[0] < 600:
+    sim = core.sim_aktif()
+    kunci = sim["simid"] if sim else ""
+    if _snap and _snap[2] == kunci and time.time() - _snap[0] < (60 if sim else 600):
         return _snap[1]
     ix = core.ambil("indeks")
     if ix.get("_error"):
         return None
-    _snap = (time.time(), core.teks_indeks(ix))
-    return _snap[1]
+    t = core.teks_indeks(ix)
+    if sim:
+        t = (f"⚠️ MODE SIMULASI AKTIF: {sim['nama']} (sampai {sim['sampai'][11:16]} WIB). Data di bawah adalah skenario uji, "
+             "BUKAN kejadian nyata. Awali setiap pesan dengan [SIMULASI – bukan kejadian nyata] dan jangan kirim siaran publik.\n" + t)
+    _snap = (time.time(), t, kunci)
+    return t
 
 
 def _on_pre_llm_call(session_id: str = "", **kwargs):
@@ -49,6 +57,34 @@ def _cmd(raw_args: str) -> str:
     return core.teks_kecamatan(ix, q) if q else core.teks_indeks(ix) + "\n\nDetail: /lingkungan <kecamatan> · banjir: /siaga"
 
 
+def _cmd_simulasi(raw_args: str) -> str:
+    a = (raw_args or "").split()
+    if not a or a[0] in ("status", "?"):
+        s = core.sim_aktif()
+        if not s:
+            return "Mode simulasi: mati (data live).\nDaftar skenario: /simulasi daftar · mulai: /simulasi <id> [menit]"
+        return (f"Mode simulasi AKTIF: {s['nama']} ({s['id']}) sampai {s['sampai'][11:16]} WIB.\n"
+                "Yang seharusnya terjadi:\n" + "\n".join(f"• {h}" for h in s.get("harapan", [])) + "\nHentikan: /simulasi stop")
+    if a[0] in ("stop", "berhenti", "off"):
+        ada = core.sim_stop()
+        return "Simulasi dihentikan. Agent kembali memakai data live; alarm simulasi dihapus." if ada else "Simulasi memang tidak aktif."
+    if a[0] in ("daftar", "list"):
+        kat = core.ambil("skenario")
+        if kat.get("_error"):
+            return "Daftar skenario tidak bisa dibaca: " + kat["_error"]
+        return "Skenario simulasi:\n" + "\n".join(f"• {k['id']} – {k['nama']}" for k in kat.get("skenario", [])) + "\n\nMulai: /simulasi <id> [menit, default 30]"
+    menit = int(a[1]) if len(a) > 1 and a[1].isdigit() else core.SIM_MENIT_DEFAULT
+    s = core.sim_mulai(a[0], menit)
+    if s.get("error"):
+        return s["error"]
+    global _snap
+    _snap = None
+    return (f"🧪 Simulasi AKTIF: {s['nama']} – berlaku {menit} menit (sampai {s['sampai'][11:16]} WIB).\n{s.get('ket') or ''}\n\n"
+            "Watchdog akan bangun pada jadwal berikutnya; untuk langsung menguji jalankan di VPS:\n"
+            "  smart-environment-bekasi cron run <nama-job>\n\nYang seharusnya terjadi:\n" + "\n".join(f"• {h}" for h in s.get("harapan", []))
+            + "\n\nAlarm simulasi terpisah dari alarm nyata dan riwayat tidak dicatat. Hentikan: /simulasi stop")
+
+
 def register(ctx):
     for toolset, name, handler, desc, props, req in tools.TOOLS:
         schema = {"name": name, "description": desc, "parameters": {"type": "object", "properties": props, "required": req}}
@@ -56,3 +92,5 @@ def register(ctx):
     if ctx.get_config("inject_status", default=True):
         ctx.register_hook("pre_llm_call", _on_pre_llm_call)
     ctx.register_command("lingkungan", handler=_cmd, description="Indeks lingkungan terpadu Kab. Bekasi (tanpa AI)", args_hint="[kecamatan]")
+    ctx.register_command("simulasi", handler=_cmd_simulasi, description="Mode uji pemicu agent dengan skenario bahaya buatan",
+                         args_hint="[daftar | <skenario> [menit] | stop]")

@@ -43,3 +43,6 @@ Pemulihan: 2 baris "udara membaik".
 - Resolusi model ±45 km: perbedaan antar-kecamatan kecil; jangan berlebihan menafsirkan selisih 1–5 poin.
 - AQI US-EPA ≠ ISPU; sebut skalanya.
 - Status resmi ISPU dari KLHK/DLH.
+
+## Mode simulasi
+Jika konteks memuat `SIMULASI`, ini uji sistem: awali pesan dengan `[SIMULASI – bukan kejadian nyata]`, kirim hanya ke petugas/grup uji, jangan siaran publik, dan tutup dengan satu baris "Cek uji: …" yang membandingkan tindakanmu dengan daftar `harapan` skenario.

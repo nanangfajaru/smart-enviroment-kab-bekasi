@@ -37,3 +37,6 @@ Tindakan: ...
 ## Pitfalls
 - Jangan memprediksi gempa susulan atau gempa berikutnya.
 - Gempa jauh berkekuatan besar bisa tidak relevan bagi Bekasi; ikuti aturan level, jangan membuat panik.
+
+## Mode simulasi
+Jika konteks memuat `SIMULASI`, ini uji sistem: awali pesan dengan `[SIMULASI – bukan kejadian nyata]`, kirim hanya ke petugas/grup uji, jangan siaran publik, dan tutup dengan satu baris "Cek uji: …" yang membandingkan tindakanmu dengan daftar `harapan` skenario.

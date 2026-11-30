@@ -76,3 +76,6 @@ Tindakan per dinas: BPBD … · DLH … · Dinkes … · Camat …
 - Model udara (CAMS ±45 km) halus antar-kecamatan; utamakan stasiun terukur bila ada.
 - Titik api satelit tidak terus-menerus; "tidak ada titik api" ≠ pasti tidak ada kebakaran.
 - Jangan menyiarkan ke publik tanpa persetujuan (siaran hanya lewat `siaga_kirim_siaran`, wajib disetujui).
+
+## Mode simulasi
+Jika konteks memuat `SIMULASI`, ini uji sistem: awali pesan dengan `[SIMULASI – bukan kejadian nyata]`, kirim hanya ke petugas/grup uji, jangan siaran publik, dan tutup dengan satu baris "Cek uji: …" yang membandingkan tindakanmu dengan daftar `harapan` skenario.

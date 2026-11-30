@@ -5,6 +5,7 @@
 import { KECAMATAN, getJSON, getText, jarakKm } from "./_lib.js";
 import { sumberData } from "./_data.js";
 import { nilaiSemua } from "./_risiko.js";
+import { bacaSim, infoSim, katalog } from "./_skenario.js";
 
 export const STATUS = ["normal", "waspada", "siaga", "awas"];
 const rank = (s) => Math.max(0, STATUS.indexOf(s));
@@ -98,11 +99,12 @@ async function stasiunWaqi() {
   }
 }
 
-export function udara() {
-  return cache("udara", 20 * 60e3, async () => {
+export function udara(sim = null) {
+  return cache(sim?.udara ? `udara:${sim.id}` : "udara", 20 * 60e3, async () => {
     const vars = "pm2_5,pm10,ozone,nitrogen_dioxide,carbon_monoxide,us_aqi";
     const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${LAT}&longitude=${LON}&hourly=${vars}&past_days=1&forecast_days=3&timezone=Asia%2FJakarta`;
-    const [om, st] = await Promise.all([getJSON(url, 20000).then(arr).catch((e) => ({ error: String(e.message || e) })), stasiunWaqi()]);
+    let [om, st] = await cache("udara-mentah", 20 * 60e3, () => Promise.all([getJSON(url, 20000).then(arr).catch((e) => ({ error: String(e.message || e) })), stasiunWaqi()]));
+    if (sim?.udara) [om, st] = simUdara(om, st, sim.udara);
     const now = jamWib();
     const kecamatan = KECAMATAN.map((k, i) => {
       const o = Array.isArray(om) ? om[i] : null;
@@ -143,7 +145,7 @@ export function udara() {
       };
     });
     return {
-      modul: "udara", diperbarui: new Date().toISOString(), ok: Array.isArray(om),
+      modul: "udara", simulasi: infoSim(sim), diperbarui: new Date().toISOString(), ok: Array.isArray(om),
       error: Array.isArray(om) ? null : om.error,
       sumber: {
         model: "Open-Meteo Air Quality (CAMS global, resolusi ±45 km, prakiraan 5 hari, diperbarui 2×/hari)",
@@ -156,12 +158,13 @@ export function udara() {
 }
 
 // ======================================================================= CUACA EKSTREM
-export function cuacaEkstrem() {
-  return cache("cuaca", 15 * 60e3, async () => {
+export function cuacaEkstrem(sim = null) {
+  return cache(sim?.cuaca ? `cuaca:${sim.id}` : "cuaca", 15 * 60e3, async () => {
     const hv = "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index";
     const cv = "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m";
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&hourly=${hv}&current=${cv}&forecast_days=3&timezone=Asia%2FJakarta`;
-    const om = arr(await getJSON(url, 20000));
+    let om = await cache("cuaca-mentah", 15 * 60e3, async () => arr(await getJSON(url, 20000)));
+    if (sim?.cuaca) om = simCuaca(om, sim.cuaca);
     const now = jamWib();
     const kecamatan = KECAMATAN.map((k, i) => {
       const h = om[i]?.hourly, c = om[i]?.current || {};
@@ -196,7 +199,7 @@ export function cuacaEkstrem() {
       };
     });
     return {
-      modul: "cuaca-ekstrem", diperbarui: new Date().toISOString(), ok: true,
+      modul: "cuaca-ekstrem", simulasi: infoSim(sim), diperbarui: new Date().toISOString(), ok: true,
       sumber: "Open-Meteo Forecast (model cuaca terbaik untuk lokasi, per jam)",
       ambang: "Suhu terasa ≥42°C +1, ≥46°C +2 · hembusan angin ≥45 km/jam +1, ≥60 +2 · hujan ≥10 mm/jam +1, ≥20 +2 (kategori BMKG lebat/sangat lebat) · badai petir +1 bila ada faktor lain. Status: 1–2 Waspada, 3–4 Siaga, ≥5 Awas. UV ≥11 ditampilkan sebagai informasi.",
       kecamatan,
@@ -215,20 +218,21 @@ export function parseCsv(teks) {
   return baris.slice(1).map((b) => Object.fromEntries(b.split(",").map((v, i) => [kol[i], v])));
 }
 
-export function titikApi() {
-  return cache("api", 10 * 60e3, async () => {
+export function titikApi(sim = null) {
+  return cache(sim?.api ? `api:${sim.id}:${Math.floor(Date.now() / 600e3)}` : "api", 10 * 60e3, async () => {
     const key = process.env.FIRMS_MAP_KEY;
-    if (!key) {
+    if (!key && !sim?.api) {
       return {
-        modul: "titik-api", diperbarui: new Date().toISOString(), ok: false, perluKunci: "FIRMS_MAP_KEY",
+        modul: "titik-api", simulasi: infoSim(sim), diperbarui: new Date().toISOString(), ok: false, perluKunci: "FIRMS_MAP_KEY",
         sumber: "NASA FIRMS (MODIS & VIIRS, near real-time ±3 jam)", catatan: "Data titik api belum aktif: isi FIRMS_MAP_KEY di Environment Variables Vercel.",
         titik: [], kecamatan: KECAMATAN.map((k) => ({ id: k.id, nama: k.nama, lat: k.lat, lon: k.lon, status: "normal", jumlah24Jam: 0, faktor: [] })),
       };
     }
-    const hasil = await Promise.all(FIRMS_SUMBER.map((s) =>
+    let hasil = key ? await cache("api-mentah", 10 * 60e3, () => Promise.all(FIRMS_SUMBER.map((s) =>
       getText(`https://firms.modaps.eosdis.nasa.gov/api/area/csv/${encodeURIComponent(key)}/${s}/${FIRMS_BBOX}/2`, 20000)
-        .then((t) => ({ s, rows: parseCsv(t) })).catch((e) => ({ s, rows: [], error: String(e.message || e) }))));
-    const angin = await cuacaEkstrem().catch(() => null);
+        .then((t) => ({ s, rows: parseCsv(t) })).catch((e) => ({ s, rows: [], error: String(e.message || e) }))))) : [];
+    if (sim?.api) hasil = [...hasil, { s: "SIMULASI", rows: simApiRows(sim.api) }];
+    const angin = await cuacaEkstrem(sim).catch(() => null);
     const anginKec = Object.fromEntries((angin?.kecamatan || []).map((k) => [k.id, k.sekarang]));
     const titik = [];
     for (const { s, rows } of hasil) {
@@ -237,7 +241,7 @@ export function titikApi() {
         const t = String(r.acq_time || "").padStart(4, "0");
         const utc = new Date(`${r.acq_date}T${t.slice(0, 2)}:${t.slice(2)}:00Z`);
         const conf = r.confidence;
-        const yakin = s.startsWith("MODIS") ? +conf >= 30 : conf === "n" || conf === "h" || conf === "nominal" || conf === "high";
+        const yakin = s === "SIMULASI" ? true : s.startsWith("MODIS") ? +conf >= 30 : conf === "n" || conf === "h" || conf === "nominal" || conf === "high";
         const dk = kecTerdekat(lat, lon);
         titik.push({
           lat, lon, sumber: s, waktu: new Date(utc.getTime() + 7 * 3600e3).toISOString().slice(0, 16).replace("T", " ") + " WIB", waktuUtc: utc.toISOString(),
@@ -273,9 +277,9 @@ export function titikApi() {
       return { id: k.id, nama: k.nama, lat: k.lat, lon: k.lon, status, jumlah24Jam: di.length, frp24Jam: frp, faktor };
     });
     return {
-      modul: "titik-api", diperbarui: new Date().toISOString(), ok: true,
+      modul: "titik-api", simulasi: infoSim(sim), diperbarui: new Date().toISOString(), ok: true,
       sumber: "NASA FIRMS (MODIS & VIIRS S-NPP/NOAA-20/NOAA-21, near real-time ±3 jam setelah satelit melintas) + arah angin Open-Meteo",
-      catatan: "Satelit melintas beberapa kali sehari, jadi titik api tidak terpantau terus-menerus. Penentuan kecamatan memakai titik pantau terdekat (≤7 km), bukan batas wilayah resmi.",
+      catatan: (key ? "" : "FIRMS belum aktif: hanya titik simulasi. ") + "Satelit melintas beberapa kali sehari, jadi titik api tidak terpantau terus-menerus. Penentuan kecamatan memakai titik pantau terdekat (≤7 km), bukan batas wilayah resmi.",
       galatSumber: hasil.filter((h) => h.error).map((h) => `${h.s}: ${h.error}`),
       jumlah48Jam: titik.length, jumlahYakin24Jam: baru.length, titik: titik.slice(0, 200), kecamatan,
     };
@@ -296,11 +300,12 @@ export function levelGempa(M, d, mmi) {
   if (mmi || (M >= 4 && d <= 150) || (M >= 5 && d <= 300)) return "waspada";
   return "normal";
 }
-export function gempa() {
-  return cache("gempa", 90e3, async () => {
+export function gempa(sim = null) {
+  return cache(sim?.gempa ? `gempa:${sim.id}:${sim.simid}` : "gempa", 90e3, async () => {
     const base = "https://data.bmkg.go.id/DataMKG/TEWS/";
-    const [auto, terkini, dirasakan] = await Promise.all(["autogempa.json", "gempaterkini.json", "gempadirasakan.json"].map((f) =>
-      getJSON(base + f, 15000).then((j) => arr(j?.Infogempa?.gempa)).catch(() => [])));
+    let [auto, terkini, dirasakan] = await cache("gempa-mentah", 90e3, () => Promise.all(["autogempa.json", "gempaterkini.json", "gempadirasakan.json"].map((f) =>
+      getJSON(base + f, 15000).then((j) => arr(j?.Infogempa?.gempa)).catch(() => []))));
+    if (sim?.gempa) auto = [simGempaRaw(sim.gempa, sim), ...auto];
     const unik = new Map();
     for (const g of [...auto, ...dirasakan, ...terkini]) {
       const id = `${String(g.DateTime).slice(0, 16)}|${g.Coordinates}`; // gabung catatan yang sama dari beberapa daftar
@@ -309,7 +314,7 @@ export function gempa() {
       if (!Number.isFinite(lat)) continue;
       const M = +g.Magnitude, d = r1(jarakKm(PUSAT.lat, PUSAT.lon, lat, lon), 0);
       unik.set(id, { id, waktu: g.DateTime, tanggal: g.Tanggal, jam: g.Jam, magnitudo: M, kedalaman: g.Kedalaman, lat, lon, wilayah: g.Wilayah,
-        potensi: g.Potensi || null, dirasakan: g.Dirasakan || null, jarakKeBekasiKm: d, shakemap: g.Shakemap ? `${base}${g.Shakemap}` : null });
+        potensi: g.Potensi || null, dirasakan: g.Dirasakan || null, jarakKeBekasiKm: d, shakemap: g.Shakemap ? `${base}${g.Shakemap}` : null, simulasi: !!g.simulasi });
     }
     const daftar = [...unik.values()].map((g) => {
       const mmi = mmiBekasi(g.dirasakan);
@@ -319,7 +324,7 @@ export function gempa() {
     const status = maxStatus(...baru.map((g) => g.level), "normal");
     const relevan = baru.filter((g) => g.level !== "normal");
     return {
-      modul: "gempa", diperbarui: new Date().toISOString(), ok: daftar.length > 0,
+      modul: "gempa", simulasi: infoSim(sim), diperbarui: new Date().toISOString(), ok: daftar.length > 0,
       sumber: "BMKG data terbuka (autogempa, 15 gempa M5+, 15 gempa dirasakan)",
       aturan: "Awas: dirasakan ≥V MMI di Bekasi atau M≥6 ≤100 km. Siaga: dirasakan ≥III MMI, M≥5 ≤150 km, atau M≥6 ≤300 km. Waspada: dirasakan di Bekasi, M≥4 ≤150 km, atau M≥5 ≤300 km. Berlaku 24 jam sejak gempa.",
       statusKabupaten: status, terbaru: daftar[0] || null, relevan24Jam: relevan, daftar: daftar.slice(0, 20),
@@ -335,11 +340,12 @@ export function levelKering(hth, neraca30, p30) {
   if (neraca30 != null && neraca30 < -100 && p30 != null && p30 < 50) lv = Math.max(lv, 1);
   return STATUS[lv];
 }
-export function kekeringan() {
-  return cache("kering", 3 * 3600e3, async () => {
+export function kekeringan(sim = null) {
+  return cache(sim?.kering ? `kering:${sim.id}` : "kering", 3 * 3600e3, async () => {
     const urlD = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&daily=precipitation_sum,et0_fao_evapotranspiration&past_days=92&forecast_days=7&timezone=Asia%2FJakarta`;
     const urlS = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&hourly=soil_moisture_3_to_9cm&past_days=1&forecast_days=1&timezone=Asia%2FJakarta`;
-    const [dd, ss] = await Promise.all([getJSON(urlD, 25000).then(arr), getJSON(urlS, 20000).then(arr).catch(() => [])]);
+    let [dd, ss] = await cache("kering-mentah", 3 * 3600e3, () => Promise.all([getJSON(urlD, 25000).then(arr), getJSON(urlS, 20000).then(arr).catch(() => [])]));
+    if (sim?.kering) dd = simKering(dd, sim.kering);
     const hariIni = tglWib(), now = jamWib();
     const kecamatan = KECAMATAN.map((k, i) => {
       const d = dd[i].daily;
@@ -362,7 +368,7 @@ export function kekeringan() {
         hariTanpaHujan: hth, hujan30: p30, hujan60: p60, hujan90: p90, evapotranspirasi30: et30, neraca30, prakiraanHujan7Hari: depan7, kelembapanTanah: tanah };
     });
     return {
-      modul: "kekeringan", diperbarui: new Date().toISOString(), ok: true,
+      modul: "kekeringan", simulasi: infoSim(sim), diperbarui: new Date().toISOString(), ok: true,
       sumber: "Open-Meteo (curah hujan & evapotranspirasi FAO harian 92 hari terakhir, kelembapan tanah 3–9 cm, prakiraan 7 hari)",
       aturan: "Hari Tanpa Hujan (hujan <1 mm/hari) kategori BMKG: 21–30 hari Waspada, 31–60 Siaga, >60 Awas. Neraca air 30 hari (hujan − evapotranspirasi) < −100 mm dengan hujan 30 hari < 50 mm minimal Waspada.",
       kecamatan,
@@ -371,10 +377,10 @@ export function kekeringan() {
 }
 
 // ======================================================================= BANJIR (ringkas, dari endpoint dashboard)
-async function banjir(req) {
+async function banjir(req, sim = null) {
   const d = await sumberData(req).semua();
   if (d.cuaca?._error) throw new Error(`data cuaca: ${d.cuaca._error}`);
-  return nilaiSemua(d).map((k) => ({ id: k.id, nama: k.nama, status: k.status, skor: k.skor, faktor: k.faktor.map((f) => f.ket) }));
+  return nilaiSemua(d, sim?.banjir || {}).map((k) => ({ id: k.id, nama: k.nama, status: k.status, skor: k.skor, faktor: k.faktor.map((f) => f.ket) }));
 }
 
 // ======================================================================= INDEKS TERPADU (Koordinator)
@@ -418,13 +424,13 @@ export function gabung({ banjir: b, udara: u, titikApi: a, cuacaEkstrem: c, keke
   };
 }
 
-export async function indeks(req) {
+export async function indeks(req, sim = null) {
   const ambil = (p) => p.then((v) => ({ v })).catch((e) => ({ e: String(e.message || e) }));
-  const [b, u, a, c, k, g] = await Promise.all([ambil(banjir(req)), ambil(udara()), ambil(titikApi()), ambil(cuacaEkstrem()), ambil(kekeringan()), ambil(gempa())]);
+  const [b, u, a, c, k, g] = await Promise.all([ambil(banjir(req, sim)), ambil(udara(sim)), ambil(titikApi(sim)), ambil(cuacaEkstrem(sim)), ambil(kekeringan(sim)), ambil(gempa(sim))]);
   const modul = { banjir: b, udara: u, titikApi: a, cuacaEkstrem: c, kekeringan: k, gempa: g };
   const hasil = gabung(Object.fromEntries(Object.entries(modul).map(([n, x]) => [n, x.v])));
   return {
-    modul: "indeks", diperbarui: new Date().toISOString(),
+    modul: "indeks", simulasi: infoSim(sim), diperbarui: new Date().toISOString(),
     sumberTidakAktif: Object.entries(modul).filter(([, x]) => x.e || x.v?.ok === false).map(([n, x]) => `${LABEL_BAHAYA[n]}: ${x.e || x.v?.catatan || x.v?.error || "tidak tersedia"}`),
     cara: "Status terpadu = status terburuk dari enam bahaya. Bahaya ganda = ≥2 bahaya lokal aktif (gempa tidak dihitung karena berlaku se-kabupaten). Skor terpadu = jumlah tingkat (Normal 0, Waspada 1, Siaga 2, Awas 3) untuk peringkat. Aturan lintas agent: kekeringan ≥21 hari tanpa hujan menaikkan status titik api satu tingkat; prakiraan hujan ≥50 mm/6 jam ditandai sebagai peringatan dini banjir.",
     ...hasil,
@@ -432,10 +438,108 @@ export async function indeks(req) {
 }
 
 export const MODUL = {
-  udara: { fn: () => udara(), maxAge: 1200 },
-  "titik-api": { fn: () => titikApi(), maxAge: 600 },
-  "cuaca-ekstrem": { fn: () => cuacaEkstrem(), maxAge: 900 },
-  gempa: { fn: () => gempa(), maxAge: 90 },
-  kekeringan: { fn: () => kekeringan(), maxAge: 10800 },
-  indeks: { fn: (req) => indeks(req), maxAge: 600 },
+  udara: { fn: (req, sim) => udara(sim), maxAge: 1200 },
+  "titik-api": { fn: (req, sim) => titikApi(sim), maxAge: 600 },
+  "cuaca-ekstrem": { fn: (req, sim) => cuacaEkstrem(sim), maxAge: 900 },
+  gempa: { fn: (req, sim) => gempa(sim), maxAge: 90 },
+  kekeringan: { fn: (req, sim) => kekeringan(sim), maxAge: 10800 },
+  indeks: { fn: (req, sim) => indeks(req, sim), maxAge: 600 },
+  skenario: { fn: () => katalog(), maxAge: 3600 },
 };
+export { bacaSim };
+
+// ======================================================================= SIMULASI (mengubah salinan data mentah)
+const salin = (x) => structuredClone(x);
+const idKec = (daftar) => new Set(daftar === "semua" ? KECAMATAN.map((k) => k.id) : KECAMATAN.filter((k) => daftar.includes(k.nama)).map((k) => k.id));
+
+// Konsentrasi yang menghasilkan sub-indeks ISPU tertentu (kebalikan subIndeks).
+export function konsentrasi(bp, I) {
+  for (let i = 1; i < bp.length; i++) {
+    if (I <= bp[i][1]) { const [xb, ib] = bp[i - 1], [xa, ia] = bp[i]; return xb + ((I - ib) * (xa - xb)) / (ia - ib); }
+  }
+  return bp.at(-1)[0];
+}
+
+function simUdara(om, st, u) {
+  om = Array.isArray(om) ? salin(om) : om;
+  st = salin(st);
+  const ids = idKec(u.kecamatan);
+  if (Array.isArray(om) && u.ispu != null) {
+    const c = konsentrasi(BP.pm25, u.ispu);
+    KECAMATAN.forEach((k, i) => {
+      const h = om[i]?.hourly;
+      if (!ids.has(k.id) || !h) return;
+      h.pm2_5 = h.pm2_5.map(() => c);
+      h.pm10 = h.pm10.map((v) => Math.min(v ?? 0, 40));
+    });
+  }
+  if (u.aqi != null) {
+    const target = KECAMATAN.filter((k) => ids.has(k.id));
+    const kena = (s) => u.kecamatan === "semua" || target.some((k) => jarakKm(k.lat, k.lon, s.lat, s.lon) <= 12);
+    const ubah = (s) => ({ ...s, aqiUs: u.aqi, kategori: kategoriAqiUs(u.aqi), waktu: new Date().toISOString(), segar: true, simulasi: true });
+    if (st.stasiun?.length) st.stasiun = st.stasiun.map((s) => (kena(s) ? ubah(s) : s));
+    if (!st.stasiun?.some((s) => s.simulasi)) {
+      const k = target[0] || KECAMATAN[8];
+      st = { ...st, aktif: true, stasiun: [...(st.stasiun || []), ubah({ uid: "sim", nama: "Stasiun simulasi " + k.nama, lat: k.lat + 0.01, lon: k.lon + 0.01, kecamatanTerdekat: k.nama, jarakKm: 1.5 })] };
+    }
+  }
+  return [om, st];
+}
+
+function simCuaca(om, c) {
+  om = salin(om);
+  const ids = idKec(c.kecamatan), now = jamWib();
+  KECAMATAN.forEach((k, i) => {
+    const h = om[i]?.hourly;
+    if (!ids.has(k.id) || !h) return;
+    const idx = Math.max(0, h.time.findIndex((t) => t.slice(0, 13) === now));
+    const set = (key, j, v) => { if (j < h.time.length) h[key][j] = v; };
+    if (c.hujanJam) for (const j of c.jamHujan || [2]) { set("precipitation", idx + j, c.hujanJam); if (c.petir) set("weather_code", idx + j, 95); }
+    if (c.hembusan) set("wind_gusts_10m", idx + 3, c.hembusan);
+    if (c.terasa) {
+      const j = h.time.findIndex((t, n) => n >= idx && n < idx + 24 && t.slice(11, 13) === "13");
+      if (j >= 0) set("apparent_temperature", j, c.terasa);
+    }
+  });
+  return om;
+}
+
+function simApiRows(daftar) {
+  const rows = [];
+  for (const a of daftar) {
+    const k = KECAMATAN.find((x) => x.nama === a.kecamatan);
+    if (!k) continue;
+    for (let n = 0; n < a.jumlah; n++) {
+      const t = new Date(Date.now() - (1 + n * 0.5) * 3600e3).toISOString();
+      rows.push({ latitude: (k.lat + 0.006 * Math.cos(n * 2)).toFixed(4), longitude: (k.lon + 0.006 * Math.sin(n * 2)).toFixed(4),
+        acq_date: t.slice(0, 10), acq_time: t.slice(11, 13) + t.slice(14, 16), confidence: "h", frp: String(a.frp), daynight: "D" });
+    }
+  }
+  return rows;
+}
+
+const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+function simGempaRaw(g, sim) {
+  // Waktu gempa = waktu aktivasi simulasi (simid), agar watchdog tidak menganggapnya gempa baru setiap menit.
+  const n = Number(sim.simid);
+  const t = new Date(Number.isFinite(n) && n > 1e9 ? (n > 1e12 ? n : n * 1000) : Date.now() - 600e3);
+  const w = new Date(t.getTime() + 7 * 3600e3);
+  const dua = (x) => String(x).padStart(2, "0");
+  return {
+    Tanggal: `${dua(w.getUTCDate())} ${BULAN[w.getUTCMonth()]} ${w.getUTCFullYear()}`, Jam: `${dua(w.getUTCHours())}:${dua(w.getUTCMinutes())}:${dua(w.getUTCSeconds())} WIB`,
+    DateTime: t.toISOString(), Coordinates: `${g.lat},${g.lon}`, Magnitude: String(g.magnitudo), Kedalaman: g.kedalaman, Wilayah: g.wilayah,
+    Potensi: "Tidak berpotensi tsunami (SIMULASI)", Dirasakan: g.dirasakan, simulasi: true,
+  };
+}
+
+function simKering(dd, kr) {
+  dd = salin(dd);
+  const ids = idKec(kr.kecamatan), hariIni = tglWib();
+  KECAMATAN.forEach((k, i) => {
+    const d = dd[i]?.daily;
+    if (!ids.has(k.id) || !d) return;
+    const it = Math.max(0, d.time.indexOf(hariIni));
+    for (let j = Math.max(0, it - kr.hari); j < d.time.length; j++) d.precipitation_sum[j] = 0;
+  });
+  return dd;
+}

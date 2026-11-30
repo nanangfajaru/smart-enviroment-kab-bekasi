@@ -248,9 +248,11 @@ th { color: var(--ink-2); font-weight: 600; background: #f7f9fb; position: stick
 body.monitor { height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
 body.monitor .monbar { display: flex; }
 body.monitor .top, body.monitor .simbar, body.monitor .foot,
-body.monitor #p-banjir > section:not(.kpis):not(.map-row), body.monitor #p-banjir > .simbar,
-body.monitor .tabbar, body.monitor .panel:not(#p-banjir), body.monitor .src-foot { display: none !important; }
-body.monitor #p-banjir { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+body.monitor .panel > section:not(.kpis):not(.map-row), body.monitor .panel > .simbar, body.monitor #terpadu-notice,
+body.monitor .tabbar, body.monitor .sxbar, body.monitor .src-foot, body.monitor .map-card .note { display: none !important; }
+body.monitor .panel:not([hidden]) { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+body.monitor .map-card .lk-map { flex: 1; min-height: 0; height: auto; }
+body.monitor .map-row > .card:not(.map-card) { overflow: auto; }
 body.monitor main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 14px 20px; }
 body.monitor .kpi .v { font-size: clamp(26px, 2.1vw, 46px); }
 body.monitor .kpi .k, body.monitor .kpi .d { font-size: clamp(12px, .75vw, 16px); }
@@ -382,3 +384,32 @@ a.hz-c { text-decoration: none; }
 .lk-kpis.lk-kpis4 { grid-template-columns: repeat(4, 1fr); }
 .tabbar + main { padding-top: 20px; }
 @media (max-width: 520px) { .lk-kpis.lk-kpis4 { grid-template-columns: repeat(2, 1fr); } }
+
+/* ---------- simulasi skenario (semua tab) ---------- */
+.sxbar { background: var(--card, #fff); border-bottom: 1px solid var(--line); }
+.sxbar.on { background: #fff7e6; border-bottom-color: #f0c36d; }
+.sx-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 10px; padding-bottom: 10px; }
+.sx-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.sx-seg button { border: 0; background: transparent; padding: 7px 14px; font: inherit; font-weight: 600; cursor: pointer; color: inherit; }
+.sx-seg button + button { border-left: 1px solid var(--line); }
+.sx-seg button[aria-pressed="true"] { background: #0b3d66; color: #fff; }
+.sxbar.on .sx-seg button[data-sx="sim"][aria-pressed="true"] { background: #b45309; }
+#sxSel { font: inherit; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); min-width: 260px; max-width: 100%; background: #fff; }
+.sx-hint { color: var(--muted, #5b6b7a); font-size: 14px; }
+.sx-sp { flex: 1; }
+.sx-mon { border: 1px solid #0b3d66; background: #0b3d66; color: #fff; border-radius: 10px; padding: 7px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+.sx-mon:hover { background: #155e94; }
+.sx-detail { display: grid; grid-template-columns: 1.1fr 1.2fr 1fr; gap: 18px; padding-bottom: 14px; font-size: 14px; }
+.sx-detail p { margin: 0 0 6px; }
+.sx-detail ul { margin: 6px 0 0; padding-left: 18px; }
+.sx-detail li { margin: 2px 0; }
+.sx-code { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+.sx-code code { background: #1f2937; color: #fde68a; padding: 6px 10px; border-radius: 8px; font-size: 14px; flex: 1; overflow-x: auto; white-space: nowrap; }
+.sx-code button { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 5px 10px; font: inherit; cursor: pointer; }
+@media (max-width: 900px) { .sx-detail { grid-template-columns: 1fr; } #sxSel { min-width: 0; flex: 1; } }
+.sxbanner { background: repeating-linear-gradient(135deg, #b45309 0 18px, #c2410c 18px 36px); color: #fff; }
+.sxb-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; font-size: 15px; }
+.sxb-tag { background: #fff; color: #b45309; font-weight: 800; letter-spacing: .06em; padding: 2px 8px; border-radius: 6px; font-size: 13px; }
+#sxStop { margin-left: auto; background: #fff; color: #b45309; border: 0; border-radius: 8px; padding: 5px 12px; font: inherit; font-weight: 700; cursor: pointer; }
+body.simulasi .monbar { background: linear-gradient(135deg, #7c2d12, #b45309); }
+#monRot[aria-pressed="true"] { background: #fff; color: #0b3d66; }

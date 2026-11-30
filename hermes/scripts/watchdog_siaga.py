@@ -29,7 +29,7 @@ def main() -> None:
         print(json.dumps({"wakeAgent": False, "reason": "data cuaca gagal: " + d["cuaca"]["_error"][:200]}))
         return
 
-    kec = core.nilai_semua(d)
+    kec = core.nilai(d)  # + parameter banjir skenario bila /simulasi aktif
     waktu = core.simpan_snapshot(kec)
     min_status = os.environ.get("SIAGA_ALARM_MIN", "siaga")
     if min_status not in core.STATUS:
@@ -50,6 +50,11 @@ def main() -> None:
         "pulih": ubah["pulih"],
         "sumberGagal": d["gagal"],
     }
+    sim = core.sim_aktif()
+    if sim:
+        konteks = {"SIMULASI": {"id": sim["id"], "nama": sim["nama"], "harapan": sim.get("harapan", []),
+                                "PERINGATAN": "INI SIMULASI UJI SISTEM, BUKAN KEJADIAN NYATA. Awali setiap pesan dengan "
+                                              "[SIMULASI – bukan kejadian nyata]. Jangan kirim siaran publik."}, **konteks}
     print(json.dumps({"wakeAgent": True, "context": konteks}, ensure_ascii=False))
 
 

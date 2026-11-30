@@ -31,6 +31,10 @@
       "destination": "/api/lingkungan?modul=indeks"
     },
     {
+      "source": "/api/skenario",
+      "destination": "/api/lingkungan?modul=skenario"
+    },
+    {
       "source": "/lingkungan",
       "destination": "/lingkungan.html"
     }

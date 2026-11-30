@@ -40,3 +40,6 @@ Tindakan: verifikasi Damkar/BPBD · DLH · imbauan warga
 ## Pitfalls
 - Titik panas industri (cerobong, flare) bisa terdeteksi berulang di lokasi yang sama; jika muncul terus di titik sama, sebut kemungkinan sumber industri.
 - Tidak ada deteksi ≠ pasti tidak ada api (awan, satelit belum lewat).
+
+## Mode simulasi
+Jika konteks memuat `SIMULASI`, ini uji sistem: awali pesan dengan `[SIMULASI – bukan kejadian nyata]`, kirim hanya ke petugas/grup uji, jangan siaran publik, dan tutup dengan satu baris "Cek uji: …" yang membandingkan tindakanmu dengan daftar `harapan` skenario.

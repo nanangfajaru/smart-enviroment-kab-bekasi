@@ -43,3 +43,6 @@ Data <jam> · <alamat website> · bukan status resmi BPBD
 - Jika semua Normal, tetap kirim briefing singkat (4–5 baris) berisi prakiraan dan tindakan pemeliharaan.
 - Jika ada sumber data gagal, tulis "Catatan: data <sumber> tidak tersedia".
 - Jangan menyalin briefing kemarin; semua angka dari tool hari ini.
+
+## Mode simulasi
+Jika konteks memuat `SIMULASI`, ini uji sistem: awali pesan dengan `[SIMULASI – bukan kejadian nyata]`, kirim hanya ke petugas/grup uji, jangan siaran publik, dan tutup dengan satu baris "Cek uji: …" yang membandingkan tindakanmu dengan daftar `harapan` skenario.

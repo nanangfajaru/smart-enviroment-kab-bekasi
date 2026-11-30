@@ -56,7 +56,7 @@ def status_kabupaten(args, **kw):
     d = core.ambil_semua()
     if err := _gagal_cuaca(d):
         return err
-    kec = core.nilai_semua(d)
+    kec = core.nilai(d)
     sg = d["sungai"].get("sungai", []) if not d["sungai"].get("_error") else []
     lt = d["laut"].get("laut") if not d["laut"].get("_error") else None
     return {
@@ -80,7 +80,7 @@ def detail_kecamatan(args, **kw):
     d = core.ambil_semua()
     if err := _gagal_cuaca(d):
         return err
-    kec = core.nilai_semua(d)
+    kec = core.nilai(d)
     h = next(k for k in kec if k["id"] == kid)
     peringkat = [k["id"] for k in core.urutkan(kec)].index(kid) + 1
     mentah = next((k for k in d["cuaca"]["kecamatan"] if k["id"] == kid), {})
@@ -205,6 +205,10 @@ def kirim_siaran(args, **kw):
     pesan = str(args.get("pesan") or "").strip()
     if not pesan:
         return {"error": "Pesan kosong"}
+    sim = core.sim_aktif()
+    if sim:
+        return {"error": f"Mode SIMULASI aktif ({sim['nama']}): siaran publik diblokir agar warga tidak menerima peringatan palsu. "
+                         "Draf siaran dianggap lulus uji; hentikan simulasi dengan /simulasi stop.", "draf": pesan, "simulasi": True}
     boleh, aktor = _petugas()
     if not boleh:
         return {"error": "Hanya petugas terdaftar (SIAGA_PETUGAS_IDS) yang boleh mengirim siaran publik."}

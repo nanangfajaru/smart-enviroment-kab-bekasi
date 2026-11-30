@@ -82,6 +82,35 @@ Pembaruan: `git pull` lalu `hermes profile install ./smart-enviroment-kab-bekasi
 
 Token **WAQI** dan **FIRMS** tidak diisi di sini, tetapi di **Vercel** (lihat README utama).
 
+## Menguji pemicu agent dengan simulasi
+
+Website punya skenario bahaya buatan (`/api/skenario`) yang dihitung dengan rumus yang sama seperti data live. Di dashboard: pilih **Simulasi skenario** pada bar di bawah tab. Di agent:
+
+```bash
+# di Telegram (atau `smart-environment-bekasi chat`)
+/simulasi daftar                 # lihat semua skenario
+/simulasi banjir-awas 30         # aktifkan 30 menit (default 30, maks 180)
+
+# di VPS: jalankan watchdog sekarang tanpa menunggu jadwal
+smart-environment-bekasi cron run banjir-watchdog
+smart-environment-bekasi cron run koordinator-watchdog
+
+/simulasi                        # status + daftar "yang seharusnya terjadi"
+/simulasi stop                   # kembali ke data live, alarm uji dihapus
+```
+
+Selama simulasi: semua tool & watchdog membaca `?sim=` dari website, alarm disimpan terpisah (`sim:*` / `alarm_sim`) sehingga alarm nyata tidak terganggu, riwayat tidak dicatat, pesan diberi label `[SIMULASI – bukan kejadian nyata]`, dan `siaga_kirim_siaran` diblokir di kode. Simulasi mati otomatis saat kedaluwarsa.
+
+| Skenario | Watchdog yang seharusnya bangun |
+|---|---|
+| `banjir-siaga`, `banjir-awas`, `rob-pesisir` | banjir-watchdog (+ koordinator bila bahaya ganda) |
+| `udara-tidak-sehat`, `udara-sangat-tidak-sehat` | udara-watchdog |
+| `titik-api` | titik-api-watchdog |
+| `cuaca-badai`, `panas-ekstrem` | cuaca-watchdog (badai juga peringatan dini banjir di koordinator) |
+| `gempa-dirasakan`, `gempa-kuat` | gempa-watchdog (sekali per aktivasi) |
+| `kekeringan`, `kemarau-api` | kekeringan-watchdog, titik-api-watchdog, koordinator |
+| `hujan-ekstrem`, `darurat-ganda` | beberapa watchdog + koordinator |
+
 ## Isi folder
 
 ```

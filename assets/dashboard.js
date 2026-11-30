@@ -29,7 +29,9 @@
     aktif = tab;
     document.querySelectorAll(".panel").forEach((p) => (p.hidden = p.dataset.tab !== tab));
     document.querySelectorAll(".tabbar .tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === tab)));
-    if (dorong && location.hash !== "#" + tab) history.replaceState(null, "", "#" + tab);
+    if (dorong && location.hash !== "#" + tab) history.replaceState(null, "", location.pathname + location.search + "#" + tab);
+    sxPerbarui();
+    monJudul();
     document.title = `${tab === "terpadu" ? "Indeks Terpadu" : document.getElementById("t-" + tab).textContent} · Smart Environment Kabupaten Bekasi`;
     // Peta & grafik yang dibuat saat tersembunyi perlu ukuran ulang.
     requestAnimationFrame(() => {
@@ -40,7 +42,6 @@
   }
   document.querySelectorAll(".tabbar .tab").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); tampil(a.dataset.tab); window.scrollTo({ top: 0, behavior: "smooth" }); }));
   window.addEventListener("hashchange", () => tampil(location.hash.slice(1), false));
-  $("monBtn")?.addEventListener("click", () => tampil("banjir"));
 
   // ------------------------------------------------------------------ data
   async function ambil(path) {
@@ -55,7 +56,8 @@
   }
   async function load() {
     const nama = ["indeks", "udara", "titik-api", "cuaca-ekstrem", "gempa", "kekeringan"];
-    const hasil = await Promise.all(nama.map((m) => ambil(`api/${m}`)));
+    const q = SX.id ? `?sim=${encodeURIComponent(SX.id)}&simid=${SX.simid}` : "";
+    const hasil = await Promise.all(nama.map((m) => ambil(`api/${m}${q}`)));
     D = { indeks: hasil[0], udara: hasil[1], api: hasil[2], cuaca: hasil[3], gempa: hasil[4], kering: hasil[5] };
     renderDots();
     if (aktif !== "banjir") renderTab(aktif);
@@ -332,10 +334,128 @@
     about("kekeringan", [`<b>Status</b>: ${esc(K.aturan || "")}`, `<b>Sumber</b>: ${esc(K.sumber || "")}. Data dari model cuaca, bukan pos hujan.`]);
   }
 
+  // ------------------------------------------------------------------ simulasi skenario
+  // Simulasi hanya mengubah tampilan di browser ini (lewat ?sim= pada URL). Server menghitung skenario
+  // dengan rumus yang sama seperti data live. AI Agent diuji dengan perintah /simulasi di bot.
+  const NAMA_TAB = { terpadu: "Terpadu", banjir: "Banjir", udara: "Udara", "titik-api": "Titik Api", cuaca: "Cuaca Ekstrem", gempa: "Gempa", kekeringan: "Kekeringan" };
+  const TAB_SKEN = { cuaca: "cuaca-ekstrem" }; // nama tab di katalog skenario
+  const qs0 = new URLSearchParams(location.search);
+  const SX = { id: qs0.get("sim") || null, simid: qs0.get("simid") || null, katalog: [], pilihan: false, banjirKita: false };
+  if (SX.id && !SX.simid) SX.simid = String(Math.floor(Date.now() / 1000));
+  SX.pilihan = !!SX.id;
+  const sken = (id) => SX.katalog.find((k) => k.id === id);
+
+  function sxUrl() {
+    const u = new URL(location.href);
+    if (SX.id) { u.searchParams.set("sim", SX.id); u.searchParams.set("simid", SX.simid); }
+    else { u.searchParams.delete("sim"); u.searchParams.delete("simid"); }
+    history.replaceState(null, "", u);
+  }
+
+  function sxIsiPilihan() {
+    const sel = $("sxSel"), t = TAB_SKEN[aktif] || aktif;
+    const cocok = SX.katalog.filter((k) => aktif === "terpadu" || k.tab.includes(t));
+    const lain = SX.katalog.filter((k) => !cocok.includes(k));
+    const opt = (k) => `<option value="${esc(k.id)}"${k.id === SX.id ? " selected" : ""}>${esc(k.nama)}</option>`;
+    sel.innerHTML = `<option value=""${SX.id ? "" : " selected"}>— pilih skenario —</option>` +
+      (cocok.length ? `<optgroup label="Untuk tab ${esc(NAMA_TAB[aktif])}">${cocok.map(opt).join("")}</optgroup>` : "") +
+      (lain.length ? `<optgroup label="Skenario lain">${lain.map(opt).join("")}</optgroup>` : "");
+  }
+
+  function sxPerbarui() {
+    if (!$("sxbar")) return;
+    const k = SX.id ? sken(SX.id) : null;
+    document.querySelectorAll("[data-sx]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.sx === "sim") === SX.pilihan)));
+    $("sxSel").hidden = !SX.pilihan;
+    $("sxbar").classList.toggle("on", !!SX.id);
+    document.body.classList.toggle("simulasi", !!SX.id);
+    if (SX.pilihan) sxIsiPilihan();
+    $("sxHint").textContent = !SX.pilihan ? "Data realtime dari sumber resmi." : !SX.katalog.length ? "Memuat daftar skenario…" : SX.id ? "" : "Pilih skenario untuk melihat dashboard dalam kondisi bahaya buatan.";
+    $("sxBanner").hidden = !SX.id;
+    $("sxNama").textContent = k ? k.nama : SX.id || "";
+    const det = $("sxDetail");
+    det.hidden = !k;
+    if (k) {
+      const cmd = `/simulasi ${k.id}`;
+      det.innerHTML = `<div class="sx-ket"><p>${esc(k.ket)}</p>${k.banjir ? `<p class="muted">Parameter banjir: hujan +${k.banjir.hujan || 0} mm/hari · debit sungai ×${k.banjir.sungai || 1} · muka laut +${k.banjir.laut || 0} m</p>` : ""}</div>
+        <div class="sx-harap"><b>Yang seharusnya dilakukan AI Agent</b><ul>${k.harapan.map((h) => `<li>${esc(h)}</li>`).join("")}</ul></div>
+        <div class="sx-cmd"><b>Uji agent</b><p class="muted">Kirim ke bot Telegram (atau ketik di <code>smart-environment-bekasi chat</code>), lalu jalankan watchdog-nya:</p>
+          <div class="sx-code"><code id="sxCmd">${esc(cmd)}</code><button type="button" id="sxCopy">Salin</button></div>
+          <p class="muted">Simulasi agent berlaku 30 menit dan memakai catatan alarm terpisah, jadi tidak mengganggu alarm nyata.</p></div>`;
+      $("sxCopy").onclick = () => navigator.clipboard?.writeText(cmd).then(() => ($("sxCopy").textContent = "Tersalin ✓"), () => {});
+    }
+  }
+
+  // Tab Banjir dihitung di browser oleh app.js: parameter banjir skenario dipasang ke slider simulasi manual.
+  function sxBanjir() {
+    const b = SX.id ? sken(SX.id)?.banjir : null;
+    window.__simBanjir = !!b;
+    if (typeof window.setMode !== "function") return;
+    if (b) {
+      const set = (id, v) => { const el = $(id); if (el) { el.value = v; el.dispatchEvent(new Event("input")); } };
+      window.setMode("manual");
+      set("simRain", b.hujan || 0); set("simRiver", b.sungai || 1); set("simLaut", b.laut || 0);
+      SX.banjirKita = true;
+    } else if (SX.banjirKita) {
+      ["simRain", "simLaut"].forEach((id) => { const el = $(id); if (el) { el.value = 0; el.dispatchEvent(new Event("input")); } });
+      const r = $("simRiver"); if (r) { r.value = 1; r.dispatchEvent(new Event("input")); }
+      window.setMode("live");
+      SX.banjirKita = false;
+    }
+  }
+
+  function sxPakai(id) {
+    SX.id = id || null;
+    SX.simid = id ? String(Math.floor(Date.now() / 1000)) : null;
+    sxUrl(); sxPerbarui(); sxBanjir(); load();
+  }
+  document.querySelectorAll("[data-sx]").forEach((b) => b.addEventListener("click", () => {
+    if (b.dataset.sx === "live") { SX.pilihan = false; if (SX.id) sxPakai(null); else sxPerbarui(); }
+    else { SX.pilihan = true; sxPerbarui(); $("sxSel").focus(); }
+  }));
+  $("sxSel")?.addEventListener("change", (e) => sxPakai(e.target.value));
+  $("sxStop")?.addEventListener("click", () => { SX.pilihan = false; sxPakai(null); });
+
+  async function sxKatalog() {
+    const k = await ambil("api/skenario");
+    SX.katalog = k.skenario || [];
+    if (SX.id && !sken(SX.id)) { SX.id = null; sxUrl(); }
+    sxPerbarui(); sxBanjir();
+  }
+
+  // ------------------------------------------------------------------ mode monitor (semua tab)
+  // Layar penuh, tombol & jam ada di assets/app.js (setMonitor). Di sini: judul per tab, putar tab, muat ulang.
+  const ROT = { on: false, t: null };
+  function monJudul() {
+    const j = $("monJudul");
+    if (j) j.textContent = `Smart Environment · ${NAMA_TAB[aktif] || ""}${SX.id ? " · SIMULASI" : ""}`;
+  }
+  function geser(n) { tampil(TABS[(TABS.indexOf(aktif) + n + TABS.length) % TABS.length]); }
+  function putar(on) {
+    ROT.on = on; clearInterval(ROT.t);
+    if (on) ROT.t = setInterval(() => geser(1), 30e3);
+    const b = $("monRot"); if (b) { b.setAttribute("aria-pressed", String(on)); b.textContent = on ? "⟳ Putar tab: aktif" : "⟳ Putar tab"; }
+  }
+  $("monRot")?.addEventListener("click", () => putar(!ROT.on));
+  document.addEventListener("keydown", (e) => {
+    if (!document.body.classList.contains("monitor") || e.target.closest?.("input,select,textarea")) return;
+    if (e.key === "ArrowRight") geser(1);
+    if (e.key === "ArrowLeft") geser(-1);
+  });
+  document.addEventListener("monitor", (e) => {
+    if (!e.detail) putar(false);
+    else if (SX.id) sxBanjir(); // app.js memaksa live saat monitor dinyalakan
+    monJudul();
+    setTimeout(() => { Object.values(maps).forEach((m) => m.invalidateSize()); window.dispatchEvent(new Event("resize")); }, 400);
+  });
+  document.addEventListener("monitor-muat", () => load());
+
   // ------------------------------------------------------------------ mulai
   $("refresh")?.addEventListener("click", load);
   const awal = location.hash.slice(1) || (new URLSearchParams(location.search).has("monitor") ? "banjir" : "terpadu");
   tampil(awal, !!location.hash);
+  sxPerbarui();
+  sxKatalog();
   load();
   setInterval(load, 10 * 60e3);
 })();

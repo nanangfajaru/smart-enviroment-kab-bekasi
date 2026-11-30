@@ -312,6 +312,8 @@ def db() -> sqlite3.Connection:
 
 def simpan_snapshot(kec: list[dict], waktu: datetime | None = None) -> str:
     waktu_s = (waktu or sekarang_wib()).replace(second=0, microsecond=0).isoformat()
+    if sim_aktif():  # data simulasi tidak dicatat ke riwayat/evaluasi
+        return waktu_s
     ring = ringkas_kabupaten(kec)
     with db() as conn:
         conn.executemany(
@@ -468,6 +470,31 @@ def evaluasi(hari: int = 90, hanya_terverifikasi: bool = True) -> dict:
 
 # --------------------------------------------------------------------------- deteksi eskalasi (dipakai watchdog)
 
+# --------------------------------------------------------------------------- simulasi (flag dari plugin lingkungan: /simulasi)
+
+def sim_aktif() -> dict | None:
+    """Skenario uji yang sedang aktif (file dibagi dengan plugin lingkungan), atau None."""
+    p = Path(os.environ["LINGKUNGAN_SIM_PATH"]) if os.environ.get("LINGKUNGAN_SIM_PATH") else hermes_home() / "plugin-data" / "lingkungan" / "simulasi.json"
+    try:
+        s = json.loads(p.read_text(encoding="utf-8"))
+        if datetime.fromisoformat(s["sampai"]) > sekarang_wib():
+            return s
+    except (OSError, ValueError, KeyError):
+        pass
+    return None
+
+
+def sim_banjir() -> dict | None:
+    """Parameter banjir skenario aktif ({hujan, sungai, laut}) untuk nilai_semua, atau None."""
+    s = sim_aktif()
+    return s.get("banjir") if s and s.get("banjir") else None
+
+
+def nilai(data: dict) -> list[dict]:
+    """nilai_semua + parameter banjir skenario simulasi bila aktif (dipakai tool & watchdog)."""
+    return nilai_semua(data, sim_banjir())
+
+
 def deteksi_perubahan(kec: list[dict], cooldown_jam: float = 3.0, min_status: str = "siaga") -> dict:
     """Bandingkan status sekarang dengan status alarm terakhir per kecamatan.
 
@@ -478,7 +505,9 @@ def deteksi_perubahan(kec: list[dict], cooldown_jam: float = 3.0, min_status: st
     now = sekarang_wib()
     eskalasi, pulih = [], []
     with db() as conn:
-        lama = {x["kecamatan_id"]: x for x in conn.execute("SELECT * FROM alarm").fetchall()}
+        tabel = "alarm_sim" if sim_aktif() else "alarm"  # alarm simulasi terpisah dari alarm nyata
+        conn.execute("CREATE TABLE IF NOT EXISTS alarm_sim (kecamatan_id TEXT PRIMARY KEY, status TEXT, waktu TEXT)")
+        lama = {x["kecamatan_id"]: x for x in conn.execute(f"SELECT * FROM {tabel}").fetchall()}
         for k in kec:
             prev = lama.get(k["id"])
             prev_rank = rank(prev["status"]) if prev else 0
@@ -486,15 +515,15 @@ def deteksi_perubahan(kec: list[dict], cooldown_jam: float = 3.0, min_status: st
             if cur_rank >= rank(min_status) and cur_rank > prev_rank:
                 eskalasi.append({"kecamatan": k["nama"], "dari": prev["status"] if prev else "normal", "ke": k["status"],
                                  "skor": k["skor"], "faktor": [f["ket"] for f in k["faktor"]]})
-                conn.execute("INSERT OR REPLACE INTO alarm VALUES (?,?,?)", (k["id"], k["status"], now.isoformat()))
+                conn.execute(f"INSERT OR REPLACE INTO {tabel} VALUES (?,?,?)", (k["id"], k["status"], now.isoformat()))
             elif prev and prev_rank >= rank(min_status) and cur_rank < rank(min_status):
                 umur = (now - parse_waktu(prev["waktu"])).total_seconds() / 3600
                 if umur >= cooldown_jam:  # hindari naik-turun cepat (flapping)
                     pulih.append({"kecamatan": k["nama"], "dari": prev["status"], "ke": k["status"]})
-                    conn.execute("DELETE FROM alarm WHERE kecamatan_id=?", (k["id"],))
+                    conn.execute(f"DELETE FROM {tabel} WHERE kecamatan_id=?", (k["id"],))
             elif prev and cur_rank < prev_rank and cur_rank >= rank(min_status):
                 # turun tapi masih ≥ min (Awas→Siaga): simpan level baru tanpa notifikasi
-                conn.execute("INSERT OR REPLACE INTO alarm VALUES (?,?,?)", (k["id"], k["status"], prev["waktu"]))
+                conn.execute(f"INSERT OR REPLACE INTO {tabel} VALUES (?,?,?)", (k["id"], k["status"], prev["waktu"]))
     return {"eskalasi": eskalasi, "pulih": pulih}
 
 

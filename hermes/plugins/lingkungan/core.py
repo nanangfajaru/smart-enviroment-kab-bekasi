@@ -16,6 +16,7 @@ import re
 import sqlite3
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -24,6 +25,7 @@ WIB = timezone(timedelta(hours=7))
 STATUS = ["normal", "waspada", "siaga", "awas"]
 LABEL = {"normal": "Normal", "waspada": "Waspada", "siaga": "Siaga", "awas": "Awas"}
 MODUL = {  # nama modul → (endpoint, ttl cache detik)
+    "skenario": ("/api/skenario", 3600),
     "indeks": ("/api/indeks", 300),
     "udara": ("/api/udara", 600),
     "titik-api": ("/api/titik-api", 300),
@@ -58,10 +60,18 @@ _CACHE: dict[str, tuple[float, dict]] = {}
 
 
 def ambil(modul: str, ttl: int | None = None) -> dict:
-    """Ambil JSON satu modul dari website. Tidak pernah raise; kegagalan → {'_error': ...}."""
+    """Ambil JSON satu modul dari website. Tidak pernah raise; kegagalan → {'_error': ...}.
+
+    Saat simulasi aktif (/simulasi), parameter ?sim= ditambahkan: website menghitung skenario
+    dengan rumus yang sama, sehingga seluruh alur agent ikut teruji."""
     path, ttl_def = MODUL[modul]
     ttl = ttl_def if ttl is None else ttl
-    hit = _CACHE.get(modul)
+    sim = sim_aktif() if modul != "skenario" else None
+    if sim:
+        path += ("&" if "?" in path else "?") + urllib.parse.urlencode({"sim": sim["id"], "simid": sim["simid"]})
+        ttl = min(ttl, 60)
+    kunci = path
+    hit = _CACHE.get(kunci)
     if hit and time.time() - hit[0] < ttl:
         return hit[1]
     req = urllib.request.Request(base_url() + path, headers={"User-Agent": "hermes-smart-environment-bekasi/1.0"})
@@ -75,8 +85,96 @@ def ambil(modul: str, ttl: int | None = None) -> dict:
         return {"_error": f"{path}: {e}"}
     if isinstance(data, dict) and data.get("error"):
         return {"_error": f"{path}: {data['error']}"}
-    _CACHE[modul] = (time.time(), data)
+    _CACHE[kunci] = (time.time(), data)
     return data
+
+
+# --------------------------------------------------------------------------- simulasi (uji pemicu agent)
+# Flag file dibagi dengan plugin siaga_banjir dan skrip watchdog (proses cron terpisah).
+SIM_MENIT_DEFAULT = 30
+
+
+def sim_path() -> Path:
+    if os.environ.get("LINGKUNGAN_SIM_PATH"):
+        return Path(os.environ["LINGKUNGAN_SIM_PATH"])
+    return profil_home() / "plugin-data" / "lingkungan" / "simulasi.json"
+
+
+def sim_aktif() -> dict | None:
+    p = sim_path()
+    try:
+        s = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if datetime.fromisoformat(s["sampai"]) <= sekarang():
+        sim_stop(alasan="kedaluwarsa")
+        return None
+    return s
+
+
+def sim_mulai(skenario_id: str, menit: int = SIM_MENIT_DEFAULT) -> dict:
+    kat = ambil("skenario")
+    if kat.get("_error"):
+        return {"error": f"Daftar skenario tidak bisa dibaca: {kat['_error']}"}
+    sk = next((k for k in kat.get("skenario", []) if k["id"] == skenario_id), None)
+    if not sk:
+        return {"error": f"Skenario tidak dikenal: {skenario_id}. Pilihan: {', '.join(k['id'] for k in kat.get('skenario', []))}"}
+    menit = max(5, min(int(menit or SIM_MENIT_DEFAULT), 180))
+    sim_stop(alasan="ganti")
+    _salin_alarm_nyata()  # titik awal = kondisi nyata, jadi yang memicu hanya perubahan dari skenario
+    now = sekarang()
+    s = {"id": sk["id"], "nama": sk["nama"], "ket": sk.get("ket"), "harapan": sk.get("harapan", []), "banjir": sk.get("banjir"),
+         "simid": str(int(time.time())), "mulai": now.isoformat(), "sampai": (now + timedelta(minutes=menit)).isoformat()}
+    p = sim_path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(s, ensure_ascii=False), encoding="utf-8")
+    _CACHE.clear()
+    return s
+
+
+def _siaga_db() -> Path:
+    return Path(os.environ["SIAGA_DB_PATH"]) if os.environ.get("SIAGA_DB_PATH") else profil_home() / "plugin-data" / "siaga_banjir" / "riwayat.db"
+
+
+def _salin_alarm_nyata() -> None:
+    with db() as c:
+        c.execute("INSERT OR REPLACE INTO alarm SELECT 'sim:' || modul, kecamatan_id, status, waktu FROM alarm WHERE modul NOT LIKE 'sim:%'")
+        c.execute("INSERT OR IGNORE INTO gempa_terkirim SELECT 'sim:' || id, waktu FROM gempa_terkirim WHERE id NOT LIKE 'sim:%'")
+    try:
+        sb = _siaga_db()
+        if sb.exists():
+            with sqlite3.connect(sb, timeout=15) as c:
+                c.execute("CREATE TABLE IF NOT EXISTS alarm_sim (kecamatan_id TEXT PRIMARY KEY, status TEXT, waktu TEXT)")
+                if c.execute("SELECT name FROM sqlite_master WHERE name='alarm'").fetchone():
+                    c.execute("INSERT OR REPLACE INTO alarm_sim SELECT * FROM alarm")
+    except sqlite3.Error:
+        pass
+
+
+def sim_stop(alasan: str = "dihentikan") -> bool:
+    ada = sim_path().exists()
+    sim_path().unlink(missing_ok=True)
+    with db() as c:
+        c.execute("DELETE FROM alarm WHERE modul LIKE 'sim:%'")
+        c.execute("DELETE FROM gempa_terkirim WHERE id LIKE 'sim:%'")
+    try:  # alarm simulasi plugin banjir (basis data terpisah)
+        sb = _siaga_db()
+        if sb.exists():
+            with sqlite3.connect(sb, timeout=15) as c:
+                c.execute("CREATE TABLE IF NOT EXISTS alarm_sim (kecamatan_id TEXT PRIMARY KEY, status TEXT, waktu TEXT)")
+                c.execute("DELETE FROM alarm_sim")
+    except sqlite3.Error:
+        pass
+    _CACHE.clear()
+    return ada
+
+
+def sim_info(sim: dict | None) -> dict | None:
+    if not sim:
+        return None
+    return {"id": sim["id"], "nama": sim["nama"], "sampai": sim["sampai"], "harapan": sim.get("harapan", []),
+            "PERINGATAN": "INI SIMULASI UJI SISTEM, BUKAN KEJADIAN NYATA. Awali setiap pesan dengan [SIMULASI – bukan kejadian nyata]. "
+                          "Jangan kirim siaran publik; kirim hanya ke petugas/grup uji."}
 
 
 def cari_kecamatan(rows: list[dict], q: str) -> dict | None:
@@ -161,6 +259,8 @@ def db() -> sqlite3.Connection:
 
 def simpan_snapshot(modul: str, rows: list[dict]) -> str:
     w = sekarang().replace(second=0, microsecond=0).isoformat()
+    if sim_aktif():  # data simulasi tidak boleh mencemari riwayat & evaluasi
+        return w
     with db() as c:
         c.executemany("INSERT OR REPLACE INTO snapshot VALUES (?,?,?,?,?,?)",
                       [(modul, w, r["id"], r.get("nama"), r.get("status", "normal"), json.dumps(r.get("faktor", []), ensure_ascii=False)) for r in rows])
@@ -210,6 +310,7 @@ def deteksi_perubahan(modul: str, rows: list[dict], min_status: str | None = Non
         min_status = "siaga"
     now = sekarang()
     eskalasi, pulih = [], []
+    label, modul = modul, (("sim:" + modul) if sim_aktif() else modul)  # alarm simulasi terpisah dari alarm nyata
     with db() as c:
         lama = {r["kecamatan_id"]: r for r in c.execute("SELECT * FROM alarm WHERE modul=?", (modul,)).fetchall()}
         for r in rows:
@@ -224,17 +325,19 @@ def deteksi_perubahan(modul: str, rows: list[dict], min_status: str | None = Non
                     c.execute("DELETE FROM alarm WHERE modul=? AND kecamatan_id=?", (modul, r["id"]))
             elif prev and rank(min_status) <= cr < pr:
                 c.execute("INSERT OR REPLACE INTO alarm VALUES (?,?,?,?)", (modul, r["id"], r["status"], prev["waktu"]))
-    return {"modul": modul, "ambang": min_status, "eskalasi": eskalasi, "pulih": pulih}
+    return {"modul": label, "ambang": min_status, "eskalasi": eskalasi, "pulih": pulih}
 
 
 def gempa_baru(data: dict) -> list[dict]:
     """Gempa relevan (≥ waspada, 24 jam) yang belum pernah diumumkan."""
     baru = []
+    pre = "sim:" if sim_aktif() else ""
     with db() as c:
         for g in data.get("relevan24Jam", []):
-            if c.execute("SELECT 1 FROM gempa_terkirim WHERE id=?", (g["id"],)).fetchone():
+            gid = pre + g["id"]
+            if c.execute("SELECT 1 FROM gempa_terkirim WHERE id=?", (gid,)).fetchone():
                 continue
-            c.execute("INSERT INTO gempa_terkirim VALUES (?,?)", (g["id"], sekarang().isoformat()))
+            c.execute("INSERT INTO gempa_terkirim VALUES (?,?)", (gid, sekarang().isoformat()))
             baru.append(g)
     return baru
 
@@ -244,7 +347,8 @@ def gempa_baru(data: dict) -> list[dict]:
 def gerbang(wake: bool, konteks: dict | None = None, alasan: str | None = None) -> str:
     out = {"wakeAgent": wake}
     if wake and konteks is not None:
-        out["context"] = konteks
+        sim = sim_info(sim_aktif())
+        out["context"] = {"SIMULASI": sim, **konteks} if sim else konteks
     if alasan and not wake:
         out["reason"] = alasan[:200]
     return json.dumps(out, ensure_ascii=False)

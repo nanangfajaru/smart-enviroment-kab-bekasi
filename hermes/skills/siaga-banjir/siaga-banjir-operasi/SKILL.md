@@ -70,3 +70,6 @@ Sungai: Citarum hilir → Kedung Waringin, Pebayuran, Sukakarya, Cabangbungin, M
 
 ## Verification
 Pesan menyebut waktu data, sumber, dan "bukan status resmi BPBD"; setiap angka berasal dari hasil tool pada giliran ini.
+
+## Mode simulasi
+Jika konteks memuat `SIMULASI`, ini uji sistem: awali pesan dengan `[SIMULASI – bukan kejadian nyata]`, kirim hanya ke petugas/grup uji, jangan siaran publik, dan tutup dengan satu baris "Cek uji: …" yang membandingkan tindakanmu dengan daftar `harapan` skenario.

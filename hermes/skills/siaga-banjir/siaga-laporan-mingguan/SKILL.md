@@ -39,3 +39,6 @@ LAPORAN MINGGUAN SIAGA BANJIR – <rentang tanggal>
 - Dengan <5 kejadian tercatat, angka akurasi belum bermakna: katakan demikian.
 - "Alarm palsu" bisa berarti banjir terjadi tapi tidak dicatat; dorong petugas mencatat kejadian.
 - Jangan pernah mengubah ambang atau kode sendiri; perubahan rumus dilakukan tim lewat repo.
+
+## Mode simulasi
+Jika konteks memuat `SIMULASI`, ini uji sistem: awali pesan dengan `[SIMULASI – bukan kejadian nyata]`, kirim hanya ke petugas/grup uji, jangan siaran publik, dan tutup dengan satu baris "Cek uji: …" yang membandingkan tindakanmu dengan daftar `harapan` skenario.

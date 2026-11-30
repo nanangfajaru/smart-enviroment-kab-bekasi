@@ -27,7 +27,7 @@ def _status_teks() -> str | None:
     d = core.ambil_semua()
     if d["cuaca"].get("_error"):
         return None
-    kec = core.nilai_semua(d)
+    kec = core.nilai(d)
     teks = core.teks_status_singkat(kec, d["cuaca"].get("diperbarui"))
     if d["gagal"]:
         teks += f"\nSumber gagal dimuat: {', '.join(d['gagal'])}"
@@ -61,7 +61,7 @@ def _cmd_siaga(raw_args: str) -> str:
     d = core.ambil_semua()
     if d["cuaca"].get("_error"):
         return f"Data belum bisa dimuat: {d['cuaca']['_error']}"
-    kec = core.nilai_semua(d)
+    kec = core.nilai(d)
     if not q:
         return core.teks_status_singkat(kec, d["cuaca"].get("diperbarui")) + "\n\nDetail: /siaga <nama kecamatan>"
     hit = core.cari_kecamatan(q)

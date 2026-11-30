@@ -556,7 +556,7 @@ async function setMonitor(on) {
   if (on) url.searchParams.set("monitor", "1"); else url.searchParams.delete("monitor");
   history.replaceState(null, "", url);
   if (on) {
-    if (MODE !== "live") setMode("live");
+    if (MODE !== "live" && !window.__simBanjir) setMode("live");
     MON.next = Date.now() + MON.every;
     load();
     if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
@@ -567,6 +567,7 @@ async function setMonitor(on) {
     if (document.fullscreenElement && document.exitFullscreen) { MON.fs = false; document.exitFullscreen().catch(() => {}); }
     kunciLayar(false);
   }
+  document.dispatchEvent(new CustomEvent("monitor", { detail: on }));
   setTimeout(sesuaikanTampilan, 350);
 }
 
@@ -585,7 +586,7 @@ setInterval(() => {
   $("monUpd").textContent = $("updated").textContent;
   $("monDot").classList.toggle("err", $("liveDot").classList.contains("err"));
   let sisa = MON.next - Date.now();
-  if (sisa <= 0) { MON.next = Date.now() + MON.every; sisa = MON.every; if (MODE === "live") load(); }
+  if (sisa <= 0) { MON.next = Date.now() + MON.every; sisa = MON.every; if (MODE !== "tanggal") load(); document.dispatchEvent(new Event("monitor-muat")); }
   $("monNext").textContent = `${Math.floor(sisa / 60000)}:${String(Math.floor((sisa % 60000) / 1000)).padStart(2, "0")}`;
 }, 1000);
 

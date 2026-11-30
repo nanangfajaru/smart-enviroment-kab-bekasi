@@ -38,3 +38,6 @@ Imbauan: ...
 ## Pitfalls
 - Prakiraan model bisa meleset waktu 1–3 jam; sebut "sekitar pukul".
 - Peringatan dini resmi tetap dari BMKG; arahkan ke peringatan BMKG bila ada.
+
+## Mode simulasi
+Jika konteks memuat `SIMULASI`, ini uji sistem: awali pesan dengan `[SIMULASI – bukan kejadian nyata]`, kirim hanya ke petugas/grup uji, jangan siaran publik, dan tutup dengan satu baris "Cek uji: …" yang membandingkan tindakanmu dengan daftar `harapan` skenario.
