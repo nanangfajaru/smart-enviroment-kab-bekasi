@@ -91,10 +91,20 @@ export function ringkasSungai(s, d, i) {
 
 const UA = { "User-Agent": "bekasi-siaga-banjir/1.0 (dashboard tugas smart city)" };
 
-export async function getJSON(url, timeout = 15000) {
-  const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(timeout) });
-  if (!r.ok) throw new Error(`${r.status} ${url}`);
-  return r.json();
+// Satu kali coba ulang saat sumber lambat (timeout) atau error server 5xx/429.
+export async function getJSON(url, timeout = 15000, ulang = 1) {
+  try {
+    const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(timeout) });
+    if (!r.ok) throw Object.assign(new Error(`${r.status} ${url}`), { status: r.status });
+    return await r.json();
+  } catch (e) {
+    const sementara = !e.status || e.status >= 500 || e.status === 429;
+    if (ulang > 0 && sementara) {
+      await new Promise((ok) => setTimeout(ok, 800));
+      return getJSON(url, timeout, ulang - 1);
+    }
+    throw e;
+  }
 }
 
 export async function getText(url, timeout = 15000) {
