@@ -1,4 +1,4 @@
-// Pengambil data banjir untuk modul server (AI Agent dashboard, briefing, indeks lingkungan).
+// Pengambil data banjir untuk modul server (indeks lingkungan & simulasi).
 // Handler endpoint (api/cuaca, api/sungai, ...) dipanggil LANGSUNG di dalam proses, bukan lewat HTTP,
 // sehingga tidak terhalang Deployment Protection Vercel dan tidak bergantung pada nama domain.
 // Set DATA_BASE_URL hanya jika ingin memaksa pengambilan lewat HTTP dari website lain.

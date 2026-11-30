@@ -1,5 +1,5 @@
 // Penilaian risiko banjir di sisi server, sama persis dengan assets/app.js (fungsi nilai, statusSungai, statusLaut).
-// Dipakai oleh AI Agent (api/agent.js) dan briefing otomatis (api/briefing.js) supaya angka agent = angka dashboard.
+// Dipakai indeks terpadu dan simulasi supaya angka server = angka dashboard (dan = angka AI Agent Hermes).
 
 export const STATUS = ["normal", "waspada", "siaga", "awas"];
 export const LABEL = { normal: "Normal", waspada: "Waspada", siaga: "Siaga", awas: "Awas" };
