@@ -7,41 +7,54 @@ import { SKENARIO } from "./_skenario.js";
 const PATH = "sim/agent.json";
 const MATI = { aktif: false };
 
-const token = () => process.env.BLOB_READ_WRITE_TOKEN || "";
-// Token berformat vercel_blob_rw_<storeId>_<rahasia>; URL publik blob mengikuti storeId.
-function urlBlob() {
-  const m = token().match(/^vercel_blob_rw_([A-Za-z0-9]+)_/);
-  return m ? `https://${m[1].toLowerCase()}.public.blob.vercel-storage.com/${PATH}` : null;
-}
+// Kredensial Blob: BLOB_READ_WRITE_TOKEN (cara lama) atau BLOB_STORE_ID + OIDC Vercel (cara baru saat store di-connect).
+const adaBlob = () => !!(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
 
 export function tersedia() {
-  return { blob: !!token(), pin: !!process.env.SIM_PIN };
+  return { blob: adaBlob(), pin: !!process.env.SIM_PIN };
 }
 
+// Store bisa dibuat public atau private; coba sesuai SIM_BLOB_ACCESS, lalu jenis lainnya bila ditolak.
+let aksesTerpakai = process.env.SIM_BLOB_ACCESS || null;
+const urutanAkses = () => (aksesTerpakai ? [aksesTerpakai, aksesTerpakai === "public" ? "private" : "public"] : ["public", "private"]);
+const salahAkses = (e) => /access|private|public/i.test(String(e?.message || e)) || e?.name === "BlobAccessError";
+
+let blobUji = null; // hanya untuk tes: { get, put }
+export function _pakaiBlobUji(b) { blobUji = b; }
+const sdk = async () => blobUji || (await import("@vercel/blob"));
+
 export async function baca() {
-  const u = urlBlob();
-  if (!u) return { ...MATI, tersedia: tersedia(), catatan: "Penyimpanan simulasi (Vercel Blob) belum dipasang." };
+  if (!adaBlob()) return { ...MATI, tersedia: tersedia(), catatan: "Penyimpanan simulasi (Vercel Blob) belum dipasang." };
   try {
-    const r = await fetch(`${u}?t=${Math.floor(Date.now() / 15000)}`, { cache: "no-store", signal: AbortSignal.timeout(8000) });
-    if (r.status === 404) return { ...MATI, tersedia: tersedia() };
-    if (!r.ok) throw new Error(`blob ${r.status}`);
-    const s = await r.json();
+    const { get } = await sdk();
+    let r = null, galat = null;
+    for (const access of urutanAkses()) {
+      try { r = await get(PATH, { access, useCache: false }); aksesTerpakai = access; galat = null; break; }
+      catch (e) { galat = e; if (!salahAkses(e)) break; }
+    }
+    if (galat) throw galat;
+    if (!r || r.statusCode !== 200) return { ...MATI, tersedia: tersedia() };
+    const s = await new Response(r.stream).json();
     if (!s.aktif || new Date(s.sampai) <= new Date()) return { ...MATI, tersedia: tersedia(), terakhir: s.id ? { id: s.id, simid: s.simid } : null };
     return { ...s, tersedia: tersedia() };
   } catch (e) {
-    return { ...MATI, tersedia: tersedia(), error: String(e.message || e) };
+    if (e?.name === "BlobNotFoundError") return { ...MATI, tersedia: tersedia() };
+    return { ...MATI, tersedia: tersedia(), error: String(e.message || e).slice(0, 200) };
   }
 }
 
-let putUji = null; // hanya untuk tes
-export function _pakaiPutUji(fn) { putUji = fn; }
-
 async function tulis(isi) {
-  const put = putUji || (await import("@vercel/blob")).put;
-  await put(PATH, JSON.stringify(isi), {
-    access: "public", addRandomSuffix: false, allowOverwrite: true, contentType: "application/json", cacheControlMaxAge: 60,
-  });
+  const { put } = await sdk();
+  let galat = null;
+  for (const access of urutanAkses()) {
+    try {
+      await put(PATH, JSON.stringify(isi), { access, addRandomSuffix: false, allowOverwrite: true, contentType: "application/json", cacheControlMaxAge: 60 });
+      aksesTerpakai = access; return;
+    } catch (e) { galat = e; if (!salahAkses(e)) break; }
+  }
+  throw galat;
 }
+
 
 function pinCocok(pin) {
   const a = Buffer.from(String(pin || "")), b = Buffer.from(String(process.env.SIM_PIN || ""));
