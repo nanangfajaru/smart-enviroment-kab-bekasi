@@ -8,7 +8,7 @@ env_requires:
 - name: SMARTENV_BASE_URL
   description: Alamat website pusat data Smart Environment (domain Vercel repo smart-enviroment-kab-bekasi), mis. https://<nama>.vercel.app
   required: false
-  default: https://bekasi-siaga-banjir.vercel.app
+  default: https://smart-enviroment-kab-bekasi.vercel.app
 - name: TELEGRAM_BOT_TOKEN
   description: Token bot Telegram dari @BotFather (untuk chat dan pengiriman briefing/peringatan)
   required: false

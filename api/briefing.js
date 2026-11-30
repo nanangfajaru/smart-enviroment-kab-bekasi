@@ -40,7 +40,7 @@ FORMAT BRIEFING
 Tulis briefing untuk grup Telegram petugas Pemkab/BPBD. Teks polos tanpa markdown, maksimal 900 karakter:
 baris 1: "BRIEFING SIAGA BANJIR KAB. BEKASI – <tanggal, jam> WIB"
 lalu: status kabupaten, kecamatan Siaga/Awas (jika ada) dan penyebabnya, kondisi sungai dan rob, hujan 24 jam ke depan,
-3 tindakan prioritas, dan penutup "Info: bekasi-siaga-banjir.vercel.app (bukan status resmi BPBD)".`;
+3 tindakan prioritas, dan penutup "Info: smart-enviroment-kab-bekasi.vercel.app (bukan status resmi BPBD)".`;
       const h = await jalankanAgen([{ role: "user", content: "Buat briefing kondisi saat ini." }], src, { system, maxTokens: 900 });
       briefing = h.jawaban;
     }

@@ -53,7 +53,7 @@ def sekarang() -> datetime:
 # --------------------------------------------------------------------------- data dari website
 
 def base_url() -> str:
-    return (os.environ.get("SMARTENV_BASE_URL") or os.environ.get("SIAGA_BASE_URL") or "https://bekasi-siaga-banjir.vercel.app").rstrip("/")
+    return (os.environ.get("SMARTENV_BASE_URL") or os.environ.get("SIAGA_BASE_URL") or "https://smart-enviroment-kab-bekasi.vercel.app").rstrip("/")
 
 
 _CACHE: dict[str, tuple[float, dict]] = {}
