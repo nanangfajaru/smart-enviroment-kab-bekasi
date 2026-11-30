@@ -68,8 +68,9 @@
     const a = namaTampil ? { ...asli, nama: namaTampil } : asli;
     const tombol = (teks, label, utama) => {
       const u = linkBot(bot, teks);
-      return u ? `<a class="tim-tg ${utama ? "utama" : ""}" href="${esc(u)}" target="_blank" rel="noopener" data-salin="${esc(teks)}">${label}</a>`
-        : `<button type="button" class="tim-tg ${utama ? "utama" : ""}" data-salin="${esc(teks)}">${label}</button>`;
+      if (u) return `<a class="tim-tg ${utama ? "utama" : ""}" href="${esc(u)}" target="_blank" rel="noopener" data-salin="${esc(teks)}">${label}</a>`;
+      return utama ? `<span class="tim-tg utama mati" aria-disabled="true">Telegram belum terhubung</span>`
+        : `<button type="button" class="tim-tg" data-salin="${esc(teks)}">${label}</button>`;
     };
     el.innerHTML = `<div class="tim-d-h"><span class="tim-d-ikon">${a.ikon}</span><div><h3>${esc(a.bidang)} (${esc(a.nama)})</h3><span class="st ${st.s}">${LABEL[st.s]}</span></div></div>
       <p class="tim-d-teks">${esc(st.teks)}</p>
@@ -77,7 +78,7 @@
       <h4>💬 Tanya ${esc(a.nama)} di Telegram</h4>
       ${tombol(a.cmd + " ", `Buka chat ${esc(a.nama)} (${esc(a.cmd)})`, true)}
       <div class="tim-chips">${a.tanya.map((q) => tombol(`${a.cmd} ${q}`, esc(q))).join("")}</div>
-      <p class="muted tim-d-cat">${bot ? "Pertanyaan disalin otomatis; bila belum terisi di Telegram, tempel (paste) lalu kirim." : "Username bot belum diatur (TELEGRAM_BOT_USERNAME di Vercel). Pertanyaan disalin — tempel di chat bot Telegram."} Jawaban di Telegram memakai data yang sama dengan halaman ini.</p>
+      <p class="muted tim-d-cat">${bot ? "Pertanyaan disalin otomatis; bila belum terisi di Telegram, tempel (paste) lalu kirim." : "⚠️ Username bot belum diatur (TELEGRAM_BOT_USERNAME di Vercel), jadi tombol belum bisa membuka Telegram. Untuk sementara pertanyaan hanya disalin — tempel di chat bot."} Jawaban di Telegram memakai data yang sama dengan halaman ini.</p>
       <p id="timSalin" class="tim-salin" aria-live="polite"></p>`;
     el.hidden = false;
     el.querySelectorAll("[data-salin]").forEach((b) => b.addEventListener("click", () => {

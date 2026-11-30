@@ -45,8 +45,8 @@
   $("t-dunia")?.addEventListener("click", (e) => {
     e.preventDefault();
     const q = SX.id ? `?sim=${encodeURIComponent(SX.id)}&simid=${SX.simid}` : "";
-    const w = window.open("tim.html" + q, "dunia-tim-agent", "width=1440,height=860");
-    if (!w) location.href = "tim.html" + q;
+    const w = window.open("tim.html" + q, "_blank"); // tab baru di browser
+    if (w) w.opener = null; else location.href = "tim.html" + q;
   });
   window.addEventListener("hashchange", () => tampil(location.hash.slice(1), false));
 
