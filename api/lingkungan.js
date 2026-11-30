@@ -29,7 +29,7 @@ export default async function handler(req, res) {
       const st = await SimAgent.baca();
       res.setHeader("Cache-Control", "s-maxage=10");
       res.setHeader("Access-Control-Allow-Origin", "*");
-      return tolak(200, { modul: "sim-agent", ...st });
+      return tolak(200, { modul: "sim-agent", ...st, bot: (process.env.TELEGRAM_BOT_USERNAME || "").replace(/^@/, "") || null });
     } catch (e) {
       return fail(res, e);
     }
