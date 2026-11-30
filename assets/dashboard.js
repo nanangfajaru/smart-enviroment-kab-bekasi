@@ -18,7 +18,7 @@
     ["cuacaEkstrem", "Cuaca ekstrem", "cuaca"], ["gempa", "Gempa", "gempa"]];
   const NAMA = Object.fromEntries(BAHAYA.map(([k, n]) => [k, n]));
   const TAB_BAHAYA = Object.fromEntries(BAHAYA.map(([k, , t]) => [t, k]));
-  const TABS = ["terpadu", "tim", "banjir", "udara", "titik-api", "cuaca", "gempa"];
+  const TABS = ["terpadu", "banjir", "udara", "titik-api", "cuaca", "gempa"];
 
   let D = {}, aktif = "terpadu", lapisan = "terpadu";
   const maps = {}, layers = {};
@@ -32,7 +32,7 @@
     if (dorong && location.hash !== "#" + tab) history.replaceState(null, "", location.pathname + location.search + "#" + tab);
     sxPerbarui();
     monJudul();
-    document.title = `${tab === "terpadu" ? "Indeks Terpadu" : tab === "tim" ? "Tim Agent" : document.getElementById("t-" + tab).textContent} · Smart Environment Kabupaten Bekasi`;
+    document.title = `${tab === "terpadu" ? "Indeks Terpadu" : document.getElementById("t-" + tab).textContent} · Smart Environment Kabupaten Bekasi`;
     // Peta & grafik yang dibuat saat tersembunyi perlu ukuran ulang.
     requestAnimationFrame(() => {
       window.dispatchEvent(new Event("resize"));
@@ -40,7 +40,14 @@
       Object.values(maps).forEach((m) => m.invalidateSize());
     });
   }
-  document.querySelectorAll(".tabbar .tab").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); tampil(a.dataset.tab); window.scrollTo({ top: 0, behavior: "smooth" }); }));
+  document.querySelectorAll(".tabbar .tab[data-tab]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); tampil(a.dataset.tab); window.scrollTo({ top: 0, behavior: "smooth" }); }));
+  // Tab terakhir membuka dunia animasi Tim Agent di jendela baru (ikut membawa simulasi tampilan bila aktif).
+  $("t-dunia")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    const q = SX.id ? `?sim=${encodeURIComponent(SX.id)}&simid=${SX.simid}` : "";
+    const w = window.open("tim.html" + q, "dunia-tim-agent", "width=1440,height=860");
+    if (!w) location.href = "tim.html" + q;
+  });
   window.addEventListener("hashchange", () => tampil(location.hash.slice(1), false));
 
   // ------------------------------------------------------------------ data
@@ -63,10 +70,6 @@
     if (aktif !== "banjir") renderTab(aktif);
   }
 
-  function rTim() {
-    window.TimAgent?.render(D, { sim: SX.id ? sken(SX.id)?.nama || SX.id : null, simAgent: SA.st, bot: SA.st.bot });
-  }
-
   function renderDots() {
     const I = D.indeks;
     document.querySelectorAll("[data-dot]").forEach((el) => {
@@ -82,7 +85,7 @@
   }
 
   function renderTab(tab) {
-    ({ terpadu: rTerpadu, tim: rTim, udara: rUdara, "titik-api": rApi, cuaca: rCuaca, gempa: rGempa })[tab]?.();
+    ({ terpadu: rTerpadu, udara: rUdara, "titik-api": rApi, cuaca: rCuaca, gempa: rGempa })[tab]?.();
   }
 
   // ------------------------------------------------------------------ peta bersama
@@ -321,7 +324,7 @@
   // ------------------------------------------------------------------ simulasi skenario
   // Simulasi hanya mengubah tampilan di browser ini (lewat ?sim= pada URL). Server menghitung skenario
   // dengan rumus yang sama seperti data live. AI Agent diuji dengan perintah /simulasi di bot.
-  const NAMA_TAB = { terpadu: "Terpadu", tim: "Tim Agent", banjir: "Banjir", udara: "Udara", "titik-api": "Titik Api", cuaca: "Cuaca Ekstrem", gempa: "Gempa" };
+  const NAMA_TAB = { terpadu: "Terpadu", banjir: "Banjir", udara: "Udara", "titik-api": "Titik Api", cuaca: "Cuaca Ekstrem", gempa: "Gempa" };
   const TAB_SKEN = { cuaca: "cuaca-ekstrem" }; // nama tab di katalog skenario
   const qs0 = new URLSearchParams(location.search);
   const SX = { id: qs0.get("sim") || null, simid: qs0.get("simid") || null, katalog: [], pilihan: false, banjirKita: false };
@@ -338,7 +341,7 @@
 
   function sxIsiPilihan() {
     const sel = $("sxSel"), t = TAB_SKEN[aktif] || aktif;
-    const cocok = SX.katalog.filter((k) => aktif === "terpadu" || aktif === "tim" || k.tab.includes(t));
+    const cocok = SX.katalog.filter((k) => aktif === "terpadu" || k.tab.includes(t));
     const lain = SX.katalog.filter((k) => !cocok.includes(k));
     const opt = (k) => `<option value="${esc(k.id)}"${k.id === SX.id ? " selected" : ""}>${esc(k.nama)}</option>`;
     sel.innerHTML = `<option value=""${SX.id ? "" : " selected"}>— pilih skenario —</option>` +
@@ -406,7 +409,6 @@
     try { const r = await fetch("api/sim-agent", { cache: "no-store" }); if (r.ok) SA.st = await r.json(); } catch {}
     saBanner();
     if ($("saBox") && !document.activeElement?.closest?.("#saBox")) sxPerbarui();
-    if (aktif === "tim") rTim();
   }
   function saBanner() {
     const b = $("saBanner"); if (!b) return;
