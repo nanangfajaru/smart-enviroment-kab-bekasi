@@ -417,3 +417,17 @@ body.simulasi .monbar { background: linear-gradient(135deg, #7c2d12, #b45309); }
 .about .src-h { font-size: 15px; margin: 14px 0 6px; }
 .about ul.src li { margin: 4px 0; }
 .about ul.src a { font-weight: 600; }
+
+/* ---------- simulasi untuk AI Agent ---------- */
+.sabanner { background: #312e81; color: #fff; }
+.sab-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding-top: 6px; padding-bottom: 6px; font-size: 14px; }
+.sab-tag { background: #fff; color: #312e81; font-weight: 800; letter-spacing: .05em; padding: 1px 7px; border-radius: 6px; font-size: 12px; }
+.sa-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+.sa-row input, .sa-row select { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; width: 110px; }
+.sa-row select { width: auto; }
+.sa-row button { font: inherit; font-weight: 600; padding: 5px 12px; border-radius: 8px; border: 0; background: #312e81; color: #fff; cursor: pointer; }
+.sa-row button#saStop { background: #b91c1c; }
+.sa-on { color: #15803d; font-weight: 700; }
+.sa-msg { min-height: 1.2em; font-size: 13px; margin: 2px 0 0; }
+.sx-alt summary { cursor: pointer; color: var(--muted, #5b6b7a); font-size: 13px; }
+body.monitor .sabanner { display: none; }

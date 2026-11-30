@@ -84,6 +84,10 @@ Token **WAQI** dan **FIRMS** tidak diisi di sini, tetapi di **Vercel** (lihat RE
 
 ## Menguji pemicu agent dengan simulasi
 
+**Dari website (paling mudah):** pilih **Simulasi skenario** di dashboard, lalu di kotak **🤖 Picu AI Agent** masukkan PIN dan tekan **Kirim ke AI Agent**. Job `simulasi-watchdog` (tiap 1 menit) mendeteksinya, menjalankan semua watchdog dengan data skenario, dan Koordinator mengirim **satu pesan gabungan [SIMULASI]** ke grup Telegram (±1–3 menit). Tombol **Hentikan untuk agent** atau kedaluwarsa → pesan "simulasi selesai" dan alarm uji dibersihkan. Syarat di Vercel: penyimpanan **Blob** terhubung ke project dan env **`SIM_PIN`**. Job `simulasi-watchdog` harus di-*resume*.
+
+**Dari bot:**
+
 Website punya skenario bahaya buatan (`/api/skenario`) yang dihitung dengan rumus yang sama seperti data live. Di dashboard: pilih **Simulasi skenario** pada bar di bawah tab. Di agent:
 
 ```bash

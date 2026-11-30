@@ -137,6 +137,20 @@
       ],
       "deliver": "telegram",
       "prompt": "Sebagai Koordinator, buat laporan mingguan lingkungan terpadu 7 hari terakhir sesuai skill lingkungan-koordinator (bagian laporan mingguan), termasuk evaluasi akurasi peringatan banjir (siaga_evaluasi) dan usulan."
+    },
+    {
+      "id": "lksimweb",
+      "name": "simulasi-watchdog",
+      "schedule": "every 1m",
+      "script": "watchdog_simulasi.py",
+      "skills": [
+        "lingkungan-koordinator"
+      ],
+      "enabled_toolsets": [
+        "lingkungan_koordinator"
+      ],
+      "deliver": "telegram",
+      "prompt": "Kamu Koordinator tim Smart Environment Kabupaten Bekasi. Konteks berasal dari watchdog simulasi website.\nJika jenis = \"mulai\": tulis SATU pesan untuk grup petugas, diawali `🧪 [SIMULASI – bukan kejadian nyata]` dan nama skenario, lalu satu bagian per agent di hasilWatchdog dengan format `<ikon> Agent <Bidang> (<Nama>)`: ringkas kecamatan yang naik status, angka penting, dan 1–2 tindakan. Ikon: 🌊 Banjir, 🌫️ Kualitas Udara, 🔥 Titik Api, ⛈️ Cuaca Ekstrem, 🌐 Gempa, 🧭 Koordinator. Sebutkan agent yang tidak berubah status dalam satu baris. Tutup dengan `Cek uji:` yang membandingkan hasil dengan daftar SIMULASI.harapan (✅/❌ per butir), lalu baris `Detail: /banyu /semilir /geni /srengenge /lindu` (hanya agent yang relevan). Jangan memanggil tool kecuali perlu angka tambahan; jangan kirim siaran publik.\nJika jenis = \"selesai\": kirim satu baris `🧪 Simulasi <id> selesai – agent kembali memakai data live.`"
     }
   ]
 }

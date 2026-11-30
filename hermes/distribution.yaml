@@ -54,5 +54,6 @@ distribution_owned:
 - scripts/watchdog_cuaca.py
 - scripts/watchdog_gempa.py
 - scripts/watchdog_koordinator.py
+- scripts/watchdog_simulasi.py
 - cron/jobs.json
 - distribution.yaml

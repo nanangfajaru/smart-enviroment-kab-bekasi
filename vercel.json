@@ -35,6 +35,10 @@
       "destination": "/api/lingkungan?modul=sumber"
     },
     {
+      "source": "/api/sim-agent",
+      "destination": "/api/lingkungan?modul=sim-agent"
+    },
+    {
       "source": "/lingkungan",
       "destination": "/lingkungan.html"
     }

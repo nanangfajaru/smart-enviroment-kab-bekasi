@@ -359,11 +359,54 @@
       const cmd = `/simulasi ${k.id}`;
       det.innerHTML = `<div class="sx-ket"><p>${esc(k.ket)}</p>${k.banjir ? `<p class="muted">Parameter banjir: hujan +${k.banjir.hujan || 0} mm/hari · debit sungai ×${k.banjir.sungai || 1} · muka laut +${k.banjir.laut || 0} m</p>` : ""}</div>
         <div class="sx-harap"><b>Yang seharusnya dilakukan AI Agent</b><ul>${k.harapan.map((h) => `<li>${esc(h)}</li>`).join("")}</ul></div>
-        <div class="sx-cmd"><b>Uji agent</b><p class="muted">Kirim ke bot Telegram (atau ketik di <code>smart-environment-bekasi chat</code>), lalu jalankan watchdog-nya:</p>
-          <div class="sx-code"><code id="sxCmd">${esc(cmd)}</code><button type="button" id="sxCopy">Salin</button></div>
-          <p class="muted">Simulasi agent berlaku 30 menit dan memakai catatan alarm terpisah, jadi tidak mengganggu alarm nyata.</p></div>`;
+        <div class="sx-cmd"><b>🤖 Picu AI Agent (Telegram)</b>
+          <div id="saBox">${saHtml(k)}</div>
+          <details class="sx-alt"><summary>atau lewat bot</summary><div class="sx-code"><code id="sxCmd">${esc(cmd)}</code><button type="button" id="sxCopy">Salin</button></div></details></div>`;
       $("sxCopy").onclick = () => navigator.clipboard?.writeText(cmd).then(() => ($("sxCopy").textContent = "Tersalin ✓"), () => {});
+      saPasang(k);
     }
+  }
+
+  // ---- simulasi untuk AI Agent (global, disimpan server, wajib PIN) ----
+  const SA = { st: { aktif: false }, pin: "", pesan: "" };
+  const jamWib = (t) => new Date(t).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
+  function saHtml(k) {
+    const st = SA.st;
+    if (st.tersedia && !(st.tersedia.blob && st.tersedia.pin)) return `<p class="muted">Belum dipasang: ${!st.tersedia.blob ? "penyimpanan Vercel Blob" : ""}${!st.tersedia.blob && !st.tersedia.pin ? " dan " : ""}${!st.tersedia.pin ? "SIM_PIN" : ""} di Vercel.</p>`;
+    if (st.aktif) return `<p><span class="sa-on">● Aktif untuk agent</span> ${esc(st.nama)} sampai ${jamWib(st.sampai)} WIB.</p>
+      <p class="muted">${st.id === k.id ? "Agent mengecek tiap menit; peringatan [SIMULASI] masuk ke grup Telegram ±1–3 menit setelah diaktifkan." : "Skenario yang aktif untuk agent berbeda dari yang Anda lihat."}</p>
+      <div class="sa-row"><input id="saPin" type="password" inputmode="numeric" placeholder="PIN" value="${esc(SA.pin)}" aria-label="PIN simulasi"><button type="button" id="saStop">Hentikan untuk agent</button>${st.id !== k.id ? `<button type="button" id="saGo">Ganti ke skenario ini</button>` : ""}</div>
+      <p class="sa-msg" id="saMsg">${esc(SA.pesan)}</p>`;
+    return `<p class="muted">Kirim skenario ini ke agent: watchdog bangun dan mengirim peringatan bertanda [SIMULASI] ke grup Telegram (±1–3 menit).</p>
+      <div class="sa-row"><input id="saPin" type="password" inputmode="numeric" placeholder="PIN" value="${esc(SA.pin)}" aria-label="PIN simulasi">
+      <select id="saMenit" aria-label="Durasi"><option value="15">15 menit</option><option value="30" selected>30 menit</option><option value="60">60 menit</option></select>
+      <button type="button" id="saGo">Kirim ke AI Agent</button></div><p class="sa-msg" id="saMsg">${esc(SA.pesan)}</p>`;
+  }
+  function saPasang(k) {
+    $("saPin")?.addEventListener("input", (e) => (SA.pin = e.target.value));
+    $("saGo")?.addEventListener("click", () => saKirim({ aksi: "mulai", id: k.id, menit: Number($("saMenit")?.value || 30) }));
+    $("saStop")?.addEventListener("click", () => saKirim({ aksi: "stop" }));
+  }
+  async function saKirim(body) {
+    if (!SA.pin) { SA.pesan = "Masukkan PIN dulu."; return sxPerbarui(); }
+    SA.pesan = "Mengirim…"; sxPerbarui();
+    try {
+      const r = await fetch("api/sim-agent", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, pin: SA.pin }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) SA.pesan = j.error || `Gagal (${r.status})`;
+      else { SA.pesan = body.aksi === "stop" ? "Simulasi agent dihentikan." : "Terkirim ✓ Pantau grup Telegram."; SA.st = j.aktif ? j : { aktif: false, tersedia: SA.st.tersedia }; }
+    } catch (e) { SA.pesan = "Gagal terhubung: " + e.message; }
+    sxPerbarui(); saBanner();
+  }
+  async function saMuat() {
+    try { const r = await fetch("api/sim-agent", { cache: "no-store" }); if (r.ok) SA.st = await r.json(); } catch {}
+    saBanner();
+    if ($("saBox") && !document.activeElement?.closest?.("#saBox")) sxPerbarui();
+  }
+  function saBanner() {
+    const b = $("saBanner"); if (!b) return;
+    b.hidden = !SA.st.aktif;
+    if (SA.st.aktif) $("saTeks").textContent = `${SA.st.nama} · sampai ${jamWib(SA.st.sampai)} WIB. Peringatan bertanda [SIMULASI] di Telegram bukan kejadian nyata${SX.id ? "" : "; data dashboard ini tetap live"}.`;
   }
 
   // Tab Banjir dihitung di browser oleh app.js: parameter banjir skenario dipasang ke slider simulasi manual.
@@ -437,5 +480,7 @@
   sxPerbarui();
   sxKatalog();
   load();
+  saMuat();
+  setInterval(saMuat, 30e3);
   setInterval(load, 10 * 60e3);
 })();

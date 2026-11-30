@@ -100,16 +100,54 @@ def sim_path() -> Path:
     return profil_home() / "plugin-data" / "lingkungan" / "simulasi.json"
 
 
+_SIM_WEB: tuple[float, dict] | None = None
+
+
+def _sim_web_disiapkan() -> str | None:
+    try:
+        return json.loads(sim_path().with_name("sim_web_terakhir.json").read_text(encoding="utf-8")).get("simid")
+    except (OSError, ValueError):
+        return None
+
+
+def sim_web(ttl: int = 30) -> dict:
+    """Status simulasi yang diaktifkan dari website (GET /api/sim-agent). Tidak pernah raise."""
+    global _SIM_WEB
+    if os.environ.get("LINGKUNGAN_SIM_WEB", "1") == "0":
+        return {"aktif": False}
+    if _SIM_WEB and time.time() - _SIM_WEB[0] < ttl:
+        return _SIM_WEB[1]
+    try:
+        req = urllib.request.Request(base_url() + "/api/sim-agent", headers={"User-Agent": "hermes-smart-environment-bekasi/1.0", "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            st = json.loads(r.read().decode("utf-8"))
+    except Exception as e:  # noqa: BLE001 – jaringan/website gagal → anggap tidak aktif
+        st = {"aktif": False, "_error": str(e)[:200]}
+    if st.get("aktif"):
+        try:
+            if datetime.fromisoformat(st["sampai"].replace("Z", "+00:00")) <= sekarang():
+                st = {"aktif": False}
+        except (KeyError, ValueError):
+            st = {"aktif": False}
+    _SIM_WEB = (time.time(), st)
+    return st
+
+
 def sim_aktif() -> dict | None:
+    """Skenario uji aktif: dari /simulasi (file lokal) atau, bila tidak ada, dari website (tombol "Kirim ke AI Agent")."""
     p = sim_path()
     try:
         s = json.loads(p.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    if datetime.fromisoformat(s["sampai"]) <= sekarang():
+        if datetime.fromisoformat(s["sampai"]) > sekarang():
+            return s
         sim_stop(alasan="kedaluwarsa")
-        return None
-    return s
+    except (OSError, ValueError, KeyError):
+        pass
+    w = sim_web()
+    # Hanya dianggap aktif setelah watchdog_simulasi menyiapkan alarm uji (mencegah pesan terpisah sebelum pesan gabungan).
+    if w.get("aktif") and w.get("simid") == _sim_web_disiapkan():
+        return {k: w.get(k) for k in ("id", "nama", "ket", "harapan", "banjir", "simid", "mulai", "sampai")} | {"sumber": "website"}
+    return None
 
 
 def sim_mulai(skenario_id: str, menit: int = SIM_MENIT_DEFAULT) -> dict:
@@ -154,6 +192,12 @@ def _salin_alarm_nyata() -> None:
 def sim_stop(alasan: str = "dihentikan") -> bool:
     ada = sim_path().exists()
     sim_path().unlink(missing_ok=True)
+    sim_bersihkan_alarm()
+    return ada
+
+
+def sim_bersihkan_alarm(salin_nyata: bool = False) -> None:
+    """Hapus alarm simulasi; bila salin_nyata, isi ulang dari alarm nyata (titik awal uji)."""
     with db() as c:
         c.execute("DELETE FROM alarm WHERE modul LIKE 'sim:%'")
         c.execute("DELETE FROM gempa_terkirim WHERE id LIKE 'sim:%'")
@@ -165,8 +209,9 @@ def sim_stop(alasan: str = "dihentikan") -> bool:
                 c.execute("DELETE FROM alarm_sim")
     except sqlite3.Error:
         pass
+    if salin_nyata:
+        _salin_alarm_nyata()
     _CACHE.clear()
-    return ada
 
 
 def sim_info(sim: dict | None) -> dict | None:

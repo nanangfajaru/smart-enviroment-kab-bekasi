@@ -481,7 +481,35 @@ def sim_aktif() -> dict | None:
             return s
     except (OSError, ValueError, KeyError):
         pass
-    return None
+    return _sim_web()
+
+
+_SIM_WEB: tuple[float, dict | None] | None = None
+
+
+def _sim_web() -> dict | None:
+    """Simulasi yang diaktifkan dari website (GET /api/sim-agent), cache 30 detik."""
+    global _SIM_WEB
+    if os.environ.get("LINGKUNGAN_SIM_WEB", "1") == "0":
+        return None
+    if _SIM_WEB and time.time() - _SIM_WEB[0] < 30:
+        return _SIM_WEB[1]
+    hasil = None
+    try:
+        req = urllib.request.Request(base_url() + "/api/sim-agent", headers={"Accept": "application/json", "User-Agent": "SiagaBanjirAgent/1.0"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            st = json.loads(r.read().decode("utf-8"))
+        sp = Path(os.environ["LINGKUNGAN_SIM_PATH"]) if os.environ.get("LINGKUNGAN_SIM_PATH") else hermes_home() / "plugin-data" / "lingkungan" / "simulasi.json"
+        try:
+            disiapkan = json.loads(sp.with_name("sim_web_terakhir.json").read_text(encoding="utf-8")).get("simid")
+        except (OSError, ValueError):
+            disiapkan = None
+        if st.get("aktif") and st.get("simid") == disiapkan and datetime.fromisoformat(st["sampai"].replace("Z", "+00:00")) > sekarang_wib():
+            hasil = {k: st.get(k) for k in ("id", "nama", "ket", "harapan", "banjir", "simid", "mulai", "sampai")} | {"sumber": "website"}
+    except Exception:  # noqa: BLE001
+        hasil = None
+    _SIM_WEB = (time.time(), hasil)
+    return hasil
 
 
 def sim_banjir() -> dict | None:

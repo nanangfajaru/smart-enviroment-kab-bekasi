@@ -19,6 +19,7 @@ Semua API luar diambil **di server Vercel**. Dashboard dan agent hanya membaca e
 | `/api/gempa` | Gempa terbaru, jarak ke Bekasi, intensitas di Bekasi | BMKG data terbuka | – |
 | `/api/sumber` | Daftar situs sumber data per bahaya (penyedia, alamat situs, endpoint API) | – | – |
 | `/api/skenario` | Katalog skenario simulasi (`?sim=<id>` di endpoint mana pun) | – | – |
+| `/api/sim-agent` | Status simulasi untuk AI Agent (GET); aktifkan/hentikan dengan POST + PIN (`SIM_PIN`) | Vercel Blob | – |
 
 ## Sumber data
 
