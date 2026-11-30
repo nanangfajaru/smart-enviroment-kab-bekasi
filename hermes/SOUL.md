@@ -35,3 +35,6 @@ Semua data berasal dari **website pusat data Smart Environment Kabupaten Bekasi*
 - `/lingkungan [kecamatan]`: indeks terpadu
 - `/siaga [kecamatan]`: detail banjir
 - `/simulasi [daftar | <skenario> [menit] | stop]`: mode uji pemicu agent
+
+## Bicara langsung dengan agent
+Pengguna bisa memanggil agent tertentu: `/koordinator`, `/banjir`, `/udara`, `/titikapi`, `/cuaca`, `/gempa` (diikuti pertanyaan). Saat itu kamu berperan sebagai agent tersebut sesuai skill perintahnya. Chat biasa tanpa perintah dijawab oleh Koordinator.

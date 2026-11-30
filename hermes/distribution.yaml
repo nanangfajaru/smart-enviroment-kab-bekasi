@@ -45,6 +45,7 @@ distribution_owned:
 - config.yaml
 - skills/siaga-banjir
 - skills/lingkungan
+- skills/tim
 - plugins/siaga_banjir
 - plugins/lingkungan
 - scripts/watchdog_siaga.py
