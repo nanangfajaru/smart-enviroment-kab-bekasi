@@ -9,13 +9,13 @@ Tim AI Agent berbasis [Hermes Agent](https://hermes-agent.nousresearch.com) (Nou
 | Agent | Perintah Telegram | Toolset | Skill | Watchdog (cron) | Endpoint yang dibaca |
 |---|---|---|---|---|---|
 | **Koordinator** (wajah di Telegram) | `/koordinator` atau chat biasa | `lingkungan_koordinator` | `lingkungan-koordinator` | tiap 30 menit: bahaya ganda & peringatan dini banjir | `/api/indeks` |
-| **Banyu** – Banjir | `/banyu` (`/banjir`) | `siaga_banjir` | `siaga-banjir-operasi` | tiap 15 menit | `/api/cuaca`, `/api/sungai`, `/api/laut`, ... |
-| **Semilir** – Kualitas udara | `/semilir` (`/udara`) | `lingkungan_udara` | `agent-udara` | tiap 1 jam | `/api/udara` |
-| **Geni** – Titik api | `/geni` (`/titikapi`) | `lingkungan_titik_api` | `agent-titik-api` | tiap 30 menit | `/api/titik-api` |
-| **Srengenge** – Cuaca ekstrem | `/srengenge` (`/cuaca`) | `lingkungan_cuaca` | `agent-cuaca-ekstrem` | tiap 30 menit | `/api/cuaca-ekstrem` |
-| **Lindu** – Gempa | `/lindu` (`/gempa`) | `lingkungan_gempa` | `agent-gempa` | tiap 5 menit | `/api/gempa` |
+| Agent Banjir (**Banyu**) | `/banyu` (Agent Banjir), alias `/banjir` | `siaga_banjir` | `siaga-banjir-operasi` | tiap 15 menit | `/api/cuaca`, `/api/sungai`, `/api/laut`, ... |
+| Agent Kualitas Udara (**Semilir**) | `/semilir` (Agent Kualitas Udara), alias `/udara` | `lingkungan_udara` | `agent-udara` | tiap 1 jam | `/api/udara` |
+| Agent Titik Api (**Geni**) | `/geni` (Agent Titik Api), alias `/titikapi` | `lingkungan_titik_api` | `agent-titik-api` | tiap 30 menit | `/api/titik-api` |
+| Agent Cuaca Ekstrem (**Srengenge**) | `/srengenge` (Agent Cuaca Ekstrem), alias `/cuaca` | `lingkungan_cuaca` | `agent-cuaca-ekstrem` | tiap 30 menit | `/api/cuaca-ekstrem` |
+| Agent Gempa (**Lindu**) | `/lindu` (Agent Gempa), alias `/gempa` | `lingkungan_gempa` | `agent-gempa` | tiap 5 menit | `/api/gempa` |
 
-Bicara langsung dengan satu agent: `/semilir kualitas udara Cibitung besok?`. Tanpa pertanyaan (`/lindu`) agent memberi ringkasan statusnya. Chat biasa dijawab Koordinator.
+Bicara langsung dengan satu agent: `/semilir kualitas udara Cibitung besok?` → dijawab "🌫️ Agent Kualitas Udara (Semilir): …". Tanpa pertanyaan (`/lindu`) agent memberi ringkasan statusnya. Chat biasa dijawab Koordinator.
 
 Jadwal Koordinator: briefing pagi 06.00, outlook malam 17.00, dan laporan mingguan Senin 07.00 WIB.
 

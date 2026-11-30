@@ -1,1 +1,1 @@
-Perintah untuk berbicara langsung dengan setiap agent: /koordinator, /banyu (banjir), /semilir (udara), /geni (titik api), /srengenge (cuaca), /lindu (gempa). Alias: /banjir /udara /titikapi /cuaca /gempa.
+Bicara langsung dengan setiap agent: /koordinator (Koordinator), /banyu (Agent Banjir), /semilir (Agent Kualitas Udara), /geni (Agent Titik Api), /srengenge (Agent Cuaca Ekstrem), /lindu (Agent Gempa). Alias: /banjir /udara /titikapi /cuaca /gempa.

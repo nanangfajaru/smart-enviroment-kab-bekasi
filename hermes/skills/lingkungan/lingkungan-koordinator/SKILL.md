@@ -21,11 +21,11 @@ metadata:
 ## Tim
 | Agent | Toolset | Skill |
 |---|---|---|
-| Banyu – Banjir | `siaga_banjir` | `siaga-banjir-operasi` |
-| Semilir – Kualitas udara | `lingkungan_udara` | `agent-udara` |
-| Geni – Titik api | `lingkungan_titik_api` | `agent-titik-api` |
-| Srengenge – Cuaca ekstrem | `lingkungan_cuaca` | `agent-cuaca-ekstrem` |
-| Lindu – Gempa | `lingkungan_gempa` | `agent-gempa` |
+| Agent Banjir (Banyu) — `/banyu` | `siaga_banjir` | `siaga-banjir-operasi` |
+| Agent Kualitas Udara (Semilir) — `/semilir` | `lingkungan_udara` | `agent-udara` |
+| Agent Titik Api (Geni) — `/geni` | `lingkungan_titik_api` | `agent-titik-api` |
+| Agent Cuaca Ekstrem (Srengenge) — `/srengenge` | `lingkungan_cuaca` | `agent-cuaca-ekstrem` |
+| Agent Gempa (Lindu) — `/lindu` | `lingkungan_gempa` | `agent-gempa` |
 Semua data berasal dari website pusat data (bukan API luar langsung). Bila ditanya asal data atau menyusun laporan resmi, panggil `lingkungan_sumber` dan sebutkan penyedia beserta alamat situsnya.
 
 ## Procedure
@@ -34,9 +34,9 @@ Semua data berasal dari website pusat data (bukan API luar langsung). Bila ditan
 3. **Analisis mendalam lintas bahaya** (mis. "analisis lengkap kecamatan X", "apa yang harus disiapkan minggu ini") → delegasikan paralel:
    ```
    delegate_task(tasks=[
-     {"goal": "Sebagai Semilir (Agent Kualitas Udara): nilai kondisi udara <wilayah> 48 jam ke depan dan rekomendasinya",
+     {"goal": "Sebagai Agent Kualitas Udara (Semilir): nilai kondisi udara <wilayah> 48 jam ke depan dan rekomendasinya",
       "context": "Muat skill agent-udara. Pakai udara_status. Jawab ringkas: status, angka kunci, waktu terburuk, 3 tindakan."},
-     {"goal": "Sebagai Geni (Agent Titik Api): ...", "context": "Muat skill agent-titik-api. ..."},
+     {"goal": "Sebagai Agent Titik Api (Geni): ...", "context": "Muat skill agent-titik-api. ..."},
      ...
    ])
    ```
