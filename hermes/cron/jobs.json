@@ -42,7 +42,7 @@
         "lingkungan_koordinator"
       ],
       "deliver": "telegram",
-      "prompt": "Kamu Agent Titik Api. Watchdog mendeteksi titik api/asap baru (konteks: eskalasi/pulih). Ikuti skill agent-titik-api bagian peringatan, sertakan koordinat dan arah asap dari titik_api_status. Cek kekeringan lewat lingkungan_kecamatan. Tulis satu pesan untuk grup petugas."
+      "prompt": "Kamu Agent Titik Api. Watchdog mendeteksi titik api/asap baru (konteks: eskalasi/pulih). Ikuti skill agent-titik-api bagian peringatan, sertakan koordinat dan arah asap dari titik_api_status. Cek angin di lingkungan_kecamatan untuk arah sebaran asap. Tulis satu pesan untuk grup petugas."
     },
     {
       "id": "lkcuaca",
@@ -73,22 +73,6 @@
       ],
       "deliver": "telegram",
       "prompt": "Kamu Agent Gempa. Ada gempa baru yang relevan bagi Bekasi (konteks: gempaBaru). Ikuti skill agent-gempa bagian peringatan. Tulis satu pesan singkat untuk grup petugas."
-    },
-    {
-      "id": "lkkering",
-      "name": "kekeringan-watchdog",
-      "schedule": "0 7 * * *",
-      "script": "watchdog_kekeringan.py",
-      "skills": [
-        "agent-kekeringan"
-      ],
-      "enabled_toolsets": [
-        "lingkungan_kekeringan",
-        "lingkungan_koordinator"
-      ],
-      "deliver": "telegram",
-      "prompt": "Kamu Agent Kekeringan. Watchdog mendeteksi perubahan status kekeringan (konteks). Ikuti skill agent-kekeringan bagian peringatan. Tulis satu buletin singkat untuk grup petugas.",
-      "timezone": "Asia/Jakarta"
     },
     {
       "id": "lkkoord",

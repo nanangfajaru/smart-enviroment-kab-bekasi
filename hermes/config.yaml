@@ -21,7 +21,7 @@ model:
 plugins:
   enabled:
     - siaga_banjir      # Agent Banjir
-    - lingkungan        # Koordinator + agent udara, titik api, cuaca ekstrem, gempa, kekeringan
+    - lingkungan        # Koordinator + agent udara, titik api, cuaca ekstrem, gempa
   entries:
     siaga_banjir:
       settings:
@@ -40,4 +40,3 @@ terminal:
     - LINGKUNGAN_MIN_UDARA
     - LINGKUNGAN_MIN_TITIK_API
     - LINGKUNGAN_MIN_CUACA_EKSTREM
-    - LINGKUNGAN_MIN_KEKERINGAN

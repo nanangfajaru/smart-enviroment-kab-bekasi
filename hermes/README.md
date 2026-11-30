@@ -1,6 +1,6 @@
 # Hermes Agent: Tim Smart Environment Kabupaten Bekasi
 
-Tim AI Agent berbasis [Hermes Agent](https://hermes-agent.nousresearch.com) (Nous Research, open-source MIT) untuk mengelola enam bahaya lingkungan di 23 kecamatan Kabupaten Bekasi. Agent ini **bisa memakai model apa pun**, misalnya Nous Portal, OpenRouter, Anthropic, OpenAI, Gemini, Kimi, GLM, NVIDIA NIM, atau model lokal lewat Ollama/vLLM.
+Tim AI Agent berbasis [Hermes Agent](https://hermes-agent.nousresearch.com) (Nous Research, open-source MIT) untuk mengelola lima bahaya lingkungan di 23 kecamatan Kabupaten Bekasi. Agent ini **bisa memakai model apa pun**, misalnya Nous Portal, OpenRouter, Anthropic, OpenAI, Gemini, Kimi, GLM, NVIDIA NIM, atau model lokal lewat Ollama/vLLM.
 
 **Prinsip utama: website adalah pusat data.** Agent tidak memanggil BMKG, NASA, atau WAQI secara langsung. Semua data dibaca dari endpoint website (`/api/indeks`, `/api/udara`, dan seterusnya). Status dan skor sudah dihitung di server, jadi angka yang disampaikan agent sama dengan yang tampil di dashboard. Kunci API luar cukup disimpan di Vercel.
 
@@ -14,7 +14,6 @@ Tim AI Agent berbasis [Hermes Agent](https://hermes-agent.nousresearch.com) (Nou
 | Titik api | `lingkungan_titik_api` | `agent-titik-api` | tiap 30 menit | `/api/titik-api` |
 | Cuaca ekstrem | `lingkungan_cuaca` | `agent-cuaca-ekstrem` | tiap 30 menit | `/api/cuaca-ekstrem` |
 | Gempa | `lingkungan_gempa` | `agent-gempa` | tiap 5 menit | `/api/gempa` |
-| Kekeringan | `lingkungan_kekeringan` | `agent-kekeringan` | harian 07.00 | `/api/kekeringan` |
 
 Jadwal Koordinator: briefing pagi 06.00, outlook malam 17.00, dan laporan mingguan Senin 07.00 WIB.
 
@@ -23,7 +22,6 @@ Jadwal Koordinator: briefing pagi 06.00, outlook malam 17.00, dan laporan minggu
 - **Nol token saat aman.** Skrip watchdog membaca website tanpa AI. Model baru dibangunkan saat status naik, pulih, atau ada gempa baru, dan pesan yang sama tidak dikirim ulang.
 - **Delegasi.** Untuk analisis mendalam lintas bahaya, Koordinator membagi pekerjaan ke agent spesialis secara paralel dengan `delegate_task`, lalu menyatukan hasilnya.
 - **Aturan lintas agent** (dihitung di server):
-  - Kekeringan ≥21 hari tanpa hujan menaikkan status titik api satu tingkat.
   - Hujan ≥50 mm dalam 6 jam memicu peringatan dini banjir. Koordinator kemudian menjalankan `siaga_skenario`.
 - **Keamanan.**
   - Siaran publik selalu meminta persetujuan manusia dan hanya bisa dikirim oleh petugas terdaftar.
@@ -61,7 +59,7 @@ smart-environment-bekasi gateway start
 # 6. Jadwal dari distribusi terpasang PAUSE. Tinjau lalu aktifkan yang diinginkan:
 smart-environment-bekasi cron list
 for j in banjir-watchdog udara-watchdog titik-api-watchdog cuaca-watchdog gempa-watchdog \
-         kekeringan-watchdog koordinator-watchdog koordinator-briefing-pagi \
+         koordinator-watchdog koordinator-briefing-pagi \
          koordinator-outlook-malam koordinator-laporan-mingguan; do
   smart-environment-bekasi cron resume $j
 done
@@ -78,7 +76,7 @@ Pembaruan: `git pull` lalu `hermes profile install ./smart-enviroment-kab-bekasi
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ALLOWED_USERS`, `TELEGRAM_HOME_CHANNEL` | Bot, pengguna yang diizinkan, dan grup petugas tujuan peringatan |
 | `SIAGA_PETUGAS_IDS` | ID Telegram petugas yang boleh memverifikasi kejadian & mengirim siaran |
 | `SIAGA_SIARAN_CHAT_ID` | Kanal siaran warga (opsional) |
-| `SIAGA_ALARM_MIN`, `LINGKUNGAN_MIN_UDARA`, `LINGKUNGAN_MIN_TITIK_API`, `LINGKUNGAN_MIN_CUACA_EKSTREM`, `LINGKUNGAN_MIN_KEKERINGAN` | Status minimum pemicu peringatan tiap agent (`waspada`/`siaga`/`awas`) |
+| `SIAGA_ALARM_MIN`, `LINGKUNGAN_MIN_UDARA`, `LINGKUNGAN_MIN_TITIK_API`, `LINGKUNGAN_MIN_CUACA_EKSTREM` | Status minimum pemicu peringatan tiap agent (`waspada`/`siaga`/`awas`) |
 
 Token **WAQI** dan **FIRMS** tidak diisi di sini, tetapi di **Vercel** (lihat README utama).
 
@@ -108,7 +106,7 @@ Selama simulasi: semua tool & watchdog membaca `?sim=` dari website, alarm disim
 | `titik-api` | titik-api-watchdog |
 | `cuaca-badai`, `panas-ekstrem` | cuaca-watchdog (badai juga peringatan dini banjir di koordinator) |
 | `gempa-dirasakan`, `gempa-kuat` | gempa-watchdog (sekali per aktivasi) |
-| `kekeringan`, `kemarau-api` | kekeringan-watchdog, titik-api-watchdog, koordinator |
+| `api-asap` | titik-api-watchdog, udara-watchdog, koordinator |
 | `hujan-ekstrem`, `darurat-ganda` | beberapa watchdog + koordinator |
 
 ## Isi folder
@@ -120,7 +118,7 @@ hermes/
 ├── plugins/lingkungan/        Koordinator + 5 agent: 8 tool, /lingkungan, riwayat, watchdog
 ├── scripts/watchdog_*.py      7 watchdog (gerbang wakeAgent)
 ├── skills/siaga-banjir/       SOP banjir, briefing, laporan mingguan, verifikasi laporan warga
-├── skills/lingkungan/         koordinator, agent-udara, agent-titik-api, agent-cuaca-ekstrem, agent-gempa, agent-kekeringan
+├── skills/lingkungan/         koordinator, agent-udara, agent-titik-api, agent-cuaca-ekstrem, agent-gempa
 └── cron/jobs.json             10 jadwal
 ```
 

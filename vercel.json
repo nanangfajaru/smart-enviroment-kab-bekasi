@@ -23,16 +23,16 @@
       "destination": "/api/lingkungan?modul=gempa"
     },
     {
-      "source": "/api/kekeringan",
-      "destination": "/api/lingkungan?modul=kekeringan"
-    },
-    {
       "source": "/api/indeks",
       "destination": "/api/lingkungan?modul=indeks"
     },
     {
       "source": "/api/skenario",
       "destination": "/api/lingkungan?modul=skenario"
+    },
+    {
+      "source": "/api/sumber",
+      "destination": "/api/lingkungan?modul=sumber"
     },
     {
       "source": "/lingkungan",

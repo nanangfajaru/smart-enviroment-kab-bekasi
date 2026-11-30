@@ -336,7 +336,7 @@ body.monitor .ai-fab, body.monitor .ai-panel { display: none !important; }
 .topnav { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
 .topnav a { color: #fff; text-decoration: none; font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 999px; background: rgba(255,255,255,.14); }
 .topnav a[aria-current="page"] { background: #fff; color: var(--brand); }
-.lk-kpis { grid-template-columns: repeat(7, 1fr); }
+.lk-kpis { grid-template-columns: repeat(6, 1fr); }
 .lk-kpis .kpi .v .st { font-size: 14px; padding: 4px 11px 4px 5px; }
 .lk-kpis .kpi .v .st i { width: 20px; height: 20px; }
 .lk-notice { background: #fff7e6; border-color: #f1c66b; font-size: 13px; color: #6b4a00; }
@@ -413,3 +413,7 @@ a.hz-c { text-decoration: none; }
 #sxStop { margin-left: auto; background: #fff; color: #b45309; border: 0; border-radius: 8px; padding: 5px 12px; font: inherit; font-weight: 700; cursor: pointer; }
 body.simulasi .monbar { background: linear-gradient(135deg, #7c2d12, #b45309); }
 #monRot[aria-pressed="true"] { background: #fff; color: #0b3d66; }
+
+.about .src-h { font-size: 15px; margin: 14px 0 6px; }
+.about ul.src li { margin: 4px 0; }
+.about ul.src a { font-weight: 600; }

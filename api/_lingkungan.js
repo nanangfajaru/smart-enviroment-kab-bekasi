@@ -1,11 +1,12 @@
 // Modul data Smart Environment Kabupaten Bekasi (di luar banjir):
-// kualitas udara, titik api, cuaca ekstrem, gempa, kekeringan, dan indeks terpadu.
+// kualitas udara, titik api, cuaca ekstrem, gempa, dan indeks terpadu.
 // Semua API luar diambil DI SERVER; agent Hermes dan dashboard hanya membaca endpoint web ini.
 // Kunci opsional (Environment Variables Vercel): WAQI_TOKEN (stasiun udara), FIRMS_MAP_KEY (titik api).
 import { KECAMATAN, getJSON, getText, jarakKm } from "./_lib.js";
 import { sumberData } from "./_data.js";
 import { nilaiSemua } from "./_risiko.js";
 import { bacaSim, infoSim, katalog } from "./_skenario.js";
+import { SUMBER } from "./_sumber.js";
 
 export const STATUS = ["normal", "waspada", "siaga", "awas"];
 const rank = (s) => Math.max(0, STATUS.indexOf(s));
@@ -145,7 +146,7 @@ export function udara(sim = null) {
       };
     });
     return {
-      modul: "udara", simulasi: infoSim(sim), diperbarui: new Date().toISOString(), ok: Array.isArray(om),
+      modul: "udara", simulasi: infoSim(sim), sumberData: SUMBER["udara"], diperbarui: new Date().toISOString(), ok: Array.isArray(om),
       error: Array.isArray(om) ? null : om.error,
       sumber: {
         model: "Open-Meteo Air Quality (CAMS global, resolusi ±45 km, prakiraan 5 hari, diperbarui 2×/hari)",
@@ -199,7 +200,7 @@ export function cuacaEkstrem(sim = null) {
       };
     });
     return {
-      modul: "cuaca-ekstrem", simulasi: infoSim(sim), diperbarui: new Date().toISOString(), ok: true,
+      modul: "cuaca-ekstrem", simulasi: infoSim(sim), sumberData: SUMBER["cuaca-ekstrem"], diperbarui: new Date().toISOString(), ok: true,
       sumber: "Open-Meteo Forecast (model cuaca terbaik untuk lokasi, per jam)",
       ambang: "Suhu terasa ≥42°C +1, ≥46°C +2 · hembusan angin ≥45 km/jam +1, ≥60 +2 · hujan ≥10 mm/jam +1, ≥20 +2 (kategori BMKG lebat/sangat lebat) · badai petir +1 bila ada faktor lain. Status: 1–2 Waspada, 3–4 Siaga, ≥5 Awas. UV ≥11 ditampilkan sebagai informasi.",
       kecamatan,
@@ -223,7 +224,7 @@ export function titikApi(sim = null) {
     const key = process.env.FIRMS_MAP_KEY;
     if (!key && !sim?.api) {
       return {
-        modul: "titik-api", simulasi: infoSim(sim), diperbarui: new Date().toISOString(), ok: false, perluKunci: "FIRMS_MAP_KEY",
+        modul: "titik-api", simulasi: infoSim(sim), sumberData: SUMBER["titik-api"], diperbarui: new Date().toISOString(), ok: false, perluKunci: "FIRMS_MAP_KEY",
         sumber: "NASA FIRMS (MODIS & VIIRS, near real-time ±3 jam)", catatan: "Data titik api belum aktif: isi FIRMS_MAP_KEY di Environment Variables Vercel.",
         titik: [], kecamatan: KECAMATAN.map((k) => ({ id: k.id, nama: k.nama, lat: k.lat, lon: k.lon, status: "normal", jumlah24Jam: 0, faktor: [] })),
       };
@@ -277,7 +278,7 @@ export function titikApi(sim = null) {
       return { id: k.id, nama: k.nama, lat: k.lat, lon: k.lon, status, jumlah24Jam: di.length, frp24Jam: frp, faktor };
     });
     return {
-      modul: "titik-api", simulasi: infoSim(sim), diperbarui: new Date().toISOString(), ok: true,
+      modul: "titik-api", simulasi: infoSim(sim), sumberData: SUMBER["titik-api"], diperbarui: new Date().toISOString(), ok: true,
       sumber: "NASA FIRMS (MODIS & VIIRS S-NPP/NOAA-20/NOAA-21, near real-time ±3 jam setelah satelit melintas) + arah angin Open-Meteo",
       catatan: (key ? "" : "FIRMS belum aktif: hanya titik simulasi. ") + "Satelit melintas beberapa kali sehari, jadi titik api tidak terpantau terus-menerus. Penentuan kecamatan memakai titik pantau terdekat (≤7 km), bukan batas wilayah resmi.",
       galatSumber: hasil.filter((h) => h.error).map((h) => `${h.s}: ${h.error}`),
@@ -324,54 +325,10 @@ export function gempa(sim = null) {
     const status = maxStatus(...baru.map((g) => g.level), "normal");
     const relevan = baru.filter((g) => g.level !== "normal");
     return {
-      modul: "gempa", simulasi: infoSim(sim), diperbarui: new Date().toISOString(), ok: daftar.length > 0,
+      modul: "gempa", simulasi: infoSim(sim), sumberData: SUMBER["gempa"], diperbarui: new Date().toISOString(), ok: daftar.length > 0,
       sumber: "BMKG data terbuka (autogempa, 15 gempa M5+, 15 gempa dirasakan)",
       aturan: "Awas: dirasakan ≥V MMI di Bekasi atau M≥6 ≤100 km. Siaga: dirasakan ≥III MMI, M≥5 ≤150 km, atau M≥6 ≤300 km. Waspada: dirasakan di Bekasi, M≥4 ≤150 km, atau M≥5 ≤300 km. Berlaku 24 jam sejak gempa.",
       statusKabupaten: status, terbaru: daftar[0] || null, relevan24Jam: relevan, daftar: daftar.slice(0, 20),
-    };
-  });
-}
-
-// ======================================================================= KEKERINGAN
-// Hari Tanpa Hujan (HTH, hujan harian <1 mm) mengikuti kategori BMKG: 21–30 panjang, 31–60 sangat panjang, >60 kekeringan ekstrem.
-export const FOKUS_PERTANIAN = ["03", "04", "12", "13", "14", "15", "16", "17", "23"];
-export function levelKering(hth, neraca30, p30) {
-  let lv = hth > 60 ? 3 : hth > 30 ? 2 : hth >= 21 ? 1 : 0;
-  if (neraca30 != null && neraca30 < -100 && p30 != null && p30 < 50) lv = Math.max(lv, 1);
-  return STATUS[lv];
-}
-export function kekeringan(sim = null) {
-  return cache(sim?.kering ? `kering:${sim.id}` : "kering", 3 * 3600e3, async () => {
-    const urlD = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&daily=precipitation_sum,et0_fao_evapotranspiration&past_days=92&forecast_days=7&timezone=Asia%2FJakarta`;
-    const urlS = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&hourly=soil_moisture_3_to_9cm&past_days=1&forecast_days=1&timezone=Asia%2FJakarta`;
-    let [dd, ss] = await cache("kering-mentah", 3 * 3600e3, () => Promise.all([getJSON(urlD, 25000).then(arr), getJSON(urlS, 20000).then(arr).catch(() => [])]));
-    if (sim?.kering) dd = simKering(dd, sim.kering);
-    const hariIni = tglWib(), now = jamWib();
-    const kecamatan = KECAMATAN.map((k, i) => {
-      const d = dd[i].daily;
-      const it = Math.max(0, d.time.indexOf(hariIni));
-      const p = d.precipitation_sum, et = d.et0_fao_evapotranspiration;
-      let hth = 0;
-      if ((p[it] || 0) < 1) for (let j = it - 1; j >= 0 && (p[j] ?? 0) < 1; j--) hth++;
-      const sum = (v, a, b) => r1(v.slice(Math.max(0, a), b).reduce((s, x) => s + (x || 0), 0));
-      const p30 = sum(p, it - 30, it), p60 = sum(p, it - 60, it), p90 = sum(p, it - 90, it), et30 = sum(et, it - 30, it);
-      const neraca30 = r1(p30 - et30), depan7 = sum(p, it, it + 7);
-      const sh = ss[i]?.hourly;
-      const si = sh ? sh.time.findIndex((t) => t.slice(0, 13) === now) : -1;
-      const tanah = si >= 0 ? r1(sh.soil_moisture_3_to_9cm[si], 3) : null;
-      const status = levelKering(hth, neraca30, p30);
-      const faktor = [];
-      if (hth >= 21) faktor.push(`${hth} hari tanpa hujan`);
-      if (neraca30 < -100) faktor.push(`neraca air 30 hari ${neraca30} mm`);
-      if (rank(status) && depan7 >= 50) faktor.push(`prakiraan hujan 7 hari ${depan7} mm (berpotensi mereda)`);
-      return { id: k.id, nama: k.nama, lat: k.lat, lon: k.lon, status, faktor, fokusPertanian: FOKUS_PERTANIAN.includes(k.id),
-        hariTanpaHujan: hth, hujan30: p30, hujan60: p60, hujan90: p90, evapotranspirasi30: et30, neraca30, prakiraanHujan7Hari: depan7, kelembapanTanah: tanah };
-    });
-    return {
-      modul: "kekeringan", simulasi: infoSim(sim), diperbarui: new Date().toISOString(), ok: true,
-      sumber: "Open-Meteo (curah hujan & evapotranspirasi FAO harian 92 hari terakhir, kelembapan tanah 3–9 cm, prakiraan 7 hari)",
-      aturan: "Hari Tanpa Hujan (hujan <1 mm/hari) kategori BMKG: 21–30 hari Waspada, 31–60 Siaga, >60 Awas. Neraca air 30 hari (hujan − evapotranspirasi) < −100 mm dengan hujan 30 hari < 50 mm minimal Waspada.",
-      kecamatan,
     };
   });
 }
@@ -384,25 +341,23 @@ async function banjir(req, sim = null) {
 }
 
 // ======================================================================= INDEKS TERPADU (Koordinator)
-export const BAHAYA = ["banjir", "titikApi", "udara", "cuacaEkstrem", "kekeringan", "gempa"];
-export const LABEL_BAHAYA = { banjir: "Banjir", titikApi: "Titik api", udara: "Kualitas udara", cuacaEkstrem: "Cuaca ekstrem", kekeringan: "Kekeringan", gempa: "Gempa" };
+export const BAHAYA = ["banjir", "titikApi", "udara", "cuacaEkstrem", "gempa"];
+export const LABEL_BAHAYA = { banjir: "Banjir", titikApi: "Titik api", udara: "Kualitas udara", cuacaEkstrem: "Cuaca ekstrem", gempa: "Gempa" };
 
-export function gabung({ banjir: b, udara: u, titikApi: a, cuacaEkstrem: c, kekeringan: k, gempa: g }) {
+export function gabung({ banjir: b, udara: u, titikApi: a, cuacaEkstrem: c, gempa: g }) {
   const per = (x) => Object.fromEntries((x?.kecamatan || x || []).map((r) => [r.id, r]));
-  const B = per(b), U = per(u), A = per(a), C = per(c), K = per(k);
+  const B = per(b), U = per(u), A = per(a), C = per(c);
   const gStatus = g?.statusKabupaten || "normal";
   const kec = KECAMATAN.map((kc) => {
     const catatan = [];
-    let api = A[kc.id]?.status || "normal";
-    // Aturan lintas agent 1: kering (HTH ≥21) mempertajam kepekaan titik api.
-    if (rank(api) && (K[kc.id]?.hariTanpaHujan ?? 0) >= 21) { api = naik(api); catatan.push("titik api dipertajam karena kekeringan"); }
-    // Aturan lintas agent 2: hujan lebat 6 jam ke depan = peringatan dini banjir.
+    const api = A[kc.id]?.status || "normal";
+    // Aturan lintas agent: hujan lebat 6 jam ke depan = peringatan dini banjir.
     const h6 = C[kc.id]?.hujan6Jam;
     if (h6 != null && h6 >= 50) catatan.push(`hujan ${h6} mm dalam 6 jam ke depan: risiko banjir akan naik`);
-    const bahaya = { banjir: B[kc.id]?.status || "normal", titikApi: api, udara: U[kc.id]?.status || "normal", cuacaEkstrem: C[kc.id]?.status || "normal", kekeringan: K[kc.id]?.status || "normal", gempa: gStatus };
+    const bahaya = { banjir: B[kc.id]?.status || "normal", titikApi: api, udara: U[kc.id]?.status || "normal", cuacaEkstrem: C[kc.id]?.status || "normal", gempa: gStatus };
     const faktor = {
       banjir: B[kc.id]?.faktor || [], titikApi: A[kc.id]?.faktor || [], udara: U[kc.id]?.faktor || [], cuacaEkstrem: C[kc.id]?.faktor || [],
-      kekeringan: K[kc.id]?.faktor || [], gempa: (g?.relevan24Jam || []).slice(0, 1).map((e) => `M${e.magnitudo} ${e.wilayah} (${e.jarakKeBekasiKm} km)`),
+      gempa: (g?.relevan24Jam || []).slice(0, 1).map((e) => `M${e.magnitudo} ${e.wilayah} (${e.jarakKeBekasiKm} km)`),
     };
     const aktif = BAHAYA.filter((x) => rank(bahaya[x]) > 0);
     // Gempa berlaku se-kabupaten, jadi tidak dihitung sebagai bahaya lokal (bahaya ganda) sebuah kecamatan.
@@ -426,13 +381,13 @@ export function gabung({ banjir: b, udara: u, titikApi: a, cuacaEkstrem: c, keke
 
 export async function indeks(req, sim = null) {
   const ambil = (p) => p.then((v) => ({ v })).catch((e) => ({ e: String(e.message || e) }));
-  const [b, u, a, c, k, g] = await Promise.all([ambil(banjir(req, sim)), ambil(udara(sim)), ambil(titikApi(sim)), ambil(cuacaEkstrem(sim)), ambil(kekeringan(sim)), ambil(gempa(sim))]);
-  const modul = { banjir: b, udara: u, titikApi: a, cuacaEkstrem: c, kekeringan: k, gempa: g };
+  const [b, u, a, c, g] = await Promise.all([ambil(banjir(req, sim)), ambil(udara(sim)), ambil(titikApi(sim)), ambil(cuacaEkstrem(sim)), ambil(gempa(sim))]);
+  const modul = { banjir: b, udara: u, titikApi: a, cuacaEkstrem: c, gempa: g };
   const hasil = gabung(Object.fromEntries(Object.entries(modul).map(([n, x]) => [n, x.v])));
   return {
-    modul: "indeks", simulasi: infoSim(sim), diperbarui: new Date().toISOString(),
+    modul: "indeks", simulasi: infoSim(sim), sumberData: SUMBER["indeks"], diperbarui: new Date().toISOString(),
     sumberTidakAktif: Object.entries(modul).filter(([, x]) => x.e || x.v?.ok === false).map(([n, x]) => `${LABEL_BAHAYA[n]}: ${x.e || x.v?.catatan || x.v?.error || "tidak tersedia"}`),
-    cara: "Status terpadu = status terburuk dari enam bahaya. Bahaya ganda = ≥2 bahaya lokal aktif (gempa tidak dihitung karena berlaku se-kabupaten). Skor terpadu = jumlah tingkat (Normal 0, Waspada 1, Siaga 2, Awas 3) untuk peringkat. Aturan lintas agent: kekeringan ≥21 hari tanpa hujan menaikkan status titik api satu tingkat; prakiraan hujan ≥50 mm/6 jam ditandai sebagai peringatan dini banjir.",
+    cara: "Status terpadu = status terburuk dari lima bahaya. Bahaya ganda = ≥2 bahaya lokal aktif (gempa tidak dihitung karena berlaku se-kabupaten). Skor terpadu = jumlah tingkat (Normal 0, Waspada 1, Siaga 2, Awas 3) untuk peringkat. Aturan lintas agent: prakiraan hujan ≥50 mm/6 jam ditandai sebagai peringatan dini banjir.",
     ...hasil,
   };
 }
@@ -442,9 +397,9 @@ export const MODUL = {
   "titik-api": { fn: (req, sim) => titikApi(sim), maxAge: 600 },
   "cuaca-ekstrem": { fn: (req, sim) => cuacaEkstrem(sim), maxAge: 900 },
   gempa: { fn: (req, sim) => gempa(sim), maxAge: 90 },
-  kekeringan: { fn: (req, sim) => kekeringan(sim), maxAge: 10800 },
   indeks: { fn: (req, sim) => indeks(req, sim), maxAge: 600 },
   skenario: { fn: () => katalog(), maxAge: 3600 },
+  sumber: { fn: () => ({ modul: "sumber", ket: "Situs sumber data yang dibaca server website ini. Semua angka di dashboard & AI Agent berasal dari sini.", ...SUMBER }), maxAge: 86400 },
 };
 export { bacaSim };
 
@@ -530,16 +485,4 @@ function simGempaRaw(g, sim) {
     DateTime: t.toISOString(), Coordinates: `${g.lat},${g.lon}`, Magnitude: String(g.magnitudo), Kedalaman: g.kedalaman, Wilayah: g.wilayah,
     Potensi: "Tidak berpotensi tsunami (SIMULASI)", Dirasakan: g.dirasakan, simulasi: true,
   };
-}
-
-function simKering(dd, kr) {
-  dd = salin(dd);
-  const ids = idKec(kr.kecamatan), hariIni = tglWib();
-  KECAMATAN.forEach((k, i) => {
-    const d = dd[i]?.daily;
-    if (!ids.has(k.id) || !d) return;
-    const it = Math.max(0, d.time.indexOf(hariIni));
-    for (let j = Math.max(0, it - kr.hari); j < d.time.length; j++) d.precipitation_sum[j] = 0;
-  });
-  return dd;
 }

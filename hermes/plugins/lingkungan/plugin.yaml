@@ -1,6 +1,6 @@
 name: lingkungan
 version: 1.0.0
-description: Tim agent Smart Environment Kabupaten Bekasi — indeks terpadu, kualitas udara, titik api, cuaca ekstrem, gempa, dan kekeringan, dibaca dari website pusat data
+description: Tim agent Smart Environment Kabupaten Bekasi — indeks terpadu, kualitas udara, titik api, cuaca ekstrem, dan gempa, dibaca dari website pusat data
 author: Smart Environment Kabupaten Bekasi
 provides_tools:
   - lingkungan_indeks
@@ -10,6 +10,6 @@ provides_tools:
   - titik_api_status
   - cuaca_ekstrem_status
   - gempa_terkini
-  - kekeringan_status
+  - lingkungan_sumber
 provides_hooks:
   - pre_llm_call

@@ -1,4 +1,4 @@
-/* Smart Environment Kabupaten Bekasi – tab Terpadu + Udara, Titik Api, Cuaca Ekstrem, Gempa, Kekeringan.
+/* Smart Environment Kabupaten Bekasi – tab Terpadu + Udara, Titik Api, Cuaca Ekstrem, Gempa.
    Tab Banjir dijalankan assets/app.js. Dibungkus IIFE agar nama tidak bentrok dengan app.js. */
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -15,10 +15,10 @@
 
   // bahaya di indeks → tab
   const BAHAYA = [["banjir", "Banjir", "banjir"], ["titikApi", "Titik api", "titik-api"], ["udara", "Kualitas udara", "udara"],
-    ["cuacaEkstrem", "Cuaca ekstrem", "cuaca"], ["kekeringan", "Kekeringan", "kekeringan"], ["gempa", "Gempa", "gempa"]];
+    ["cuacaEkstrem", "Cuaca ekstrem", "cuaca"], ["gempa", "Gempa", "gempa"]];
   const NAMA = Object.fromEntries(BAHAYA.map(([k, n]) => [k, n]));
   const TAB_BAHAYA = Object.fromEntries(BAHAYA.map(([k, , t]) => [t, k]));
-  const TABS = ["terpadu", "banjir", "udara", "titik-api", "cuaca", "gempa", "kekeringan"];
+  const TABS = ["terpadu", "banjir", "udara", "titik-api", "cuaca", "gempa"];
 
   let D = {}, aktif = "terpadu", lapisan = "terpadu";
   const maps = {}, layers = {};
@@ -55,10 +55,10 @@
     }
   }
   async function load() {
-    const nama = ["indeks", "udara", "titik-api", "cuaca-ekstrem", "gempa", "kekeringan"];
+    const nama = ["indeks", "udara", "titik-api", "cuaca-ekstrem", "gempa"];
     const q = SX.id ? `?sim=${encodeURIComponent(SX.id)}&simid=${SX.simid}` : "";
     const hasil = await Promise.all(nama.map((m) => ambil(`api/${m}${q}`)));
-    D = { indeks: hasil[0], udara: hasil[1], api: hasil[2], cuaca: hasil[3], gempa: hasil[4], kering: hasil[5] };
+    D = { indeks: hasil[0], udara: hasil[1], api: hasil[2], cuaca: hasil[3], gempa: hasil[4] };
     renderDots();
     if (aktif !== "banjir") renderTab(aktif);
   }
@@ -78,7 +78,7 @@
   }
 
   function renderTab(tab) {
-    ({ terpadu: rTerpadu, udara: rUdara, "titik-api": rApi, cuaca: rCuaca, gempa: rGempa, kekeringan: rKering })[tab]?.();
+    ({ terpadu: rTerpadu, udara: rUdara, "titik-api": rApi, cuaca: rCuaca, gempa: rGempa })[tab]?.();
   }
 
   // ------------------------------------------------------------------ peta bersama
@@ -118,7 +118,13 @@
   const gagal = (key, x) => {
     $(`${key}-kpis`).innerHTML = `<div class="kpi" style="grid-column:1/-1">Data belum tersedia${x?._error ? ` (${esc(x._error)})` : ""}. Coba muat ulang.</div>`;
   };
-  const about = (key, items) => ($(`${key}-about`).innerHTML = `<ul>${items.map((i) => `<li>${i}</li>`).join("")}</ul>`);
+  // Catatan cara hitung + daftar situs sumber data (dari field sumberData setiap endpoint).
+  const DATA_TAB = { terpadu: "indeks", udara: "udara", "titik-api": "api", cuaca: "cuaca", gempa: "gempa" };
+  const host = (u) => { try { const x = new URL(u); return (x.host + x.pathname).replace(/^www\./, "").replace(/\/$/, ""); } catch { return u; } };
+  const daftarSumber = (src) => !src?.length ? "" : `<h3 class="src-h">Sumber data</h3><ul class="src">${src.map((x) =>
+    `<li><b>${esc(x.penyedia)}</b> – ${esc(x.nama)}: <a href="${esc(x.situs)}" target="_blank" rel="noopener">${esc(host(x.situs))}</a>` +
+    `<span class="muted"> · ${esc(x.untuk)} · API <code>${esc(host(x.api))}</code></span></li>`).join("")}</ul>`;
+  const about = (key, items) => ($(`${key}-about`).innerHTML = `<ul>${items.map((i) => `<li>${i}</li>`).join("")}</ul>` + daftarSumber(D[DATA_TAB[key]]?.sumberData));
 
   // ------------------------------------------------------------------ TERPADU
   function popupKec(k) {
@@ -169,9 +175,9 @@
       if (maps.terpadu && k) { maps.terpadu.setView([k.lat, k.lon], 11); L.popup({ maxWidth: 360 }).setLatLng([k.lat, k.lon]).setContent(popupKec(k)).openOn(maps.terpadu); $("terpadu-map").scrollIntoView({ behavior: "smooth", block: "center" }); }
     }));
     about("terpadu", [
-      "<b>Status terpadu</b> = status terburuk dari enam bahaya. <b>Skor terpadu</b> = jumlah tingkat (Normal 0, Waspada 1, Siaga 2, Awas 3) untuk peringkat.",
+      "<b>Status terpadu</b> = status terburuk dari lima bahaya. <b>Skor terpadu</b> = jumlah tingkat (Normal 0, Waspada 1, Siaga 2, Awas 3) untuk peringkat.",
       "<b>Bahaya ganda</b> = dua atau lebih bahaya lokal aktif di satu kecamatan (gempa tidak dihitung karena berlaku se-kabupaten).",
-      "<b>Aturan lintas agent</b>: kekeringan ≥21 hari tanpa hujan menaikkan status titik api satu tingkat; prakiraan hujan ≥50 mm dalam 6 jam ditandai sebagai peringatan dini banjir.",
+      "<b>Aturan lintas agent</b>: prakiraan hujan ≥50 mm dalam 6 jam ditandai sebagai peringatan dini banjir.",
       "Detail cara hitung tiap bahaya ada di tab masing-masing.",
     ]);
     $("terpadu-key").innerHTML = STATUS.map(badge).join(" ");
@@ -308,36 +314,10 @@
     about("gempa", [`<b>Status</b>: ${esc(G.aturan || "")}`, "Gempa berlaku untuk seluruh kabupaten (tidak per kecamatan).", `<b>Sumber</b>: ${esc(G.sumber || "")}.`]);
   }
 
-  // ------------------------------------------------------------------ KEKERINGAN
-  function rKering() {
-    const K = D.kering;
-    if (!K || K._error) return gagal("kekeringan", K);
-    const rows = K.kecamatan;
-    const st = terburuk(rows.map((k) => k.status));
-    const hth = rows.reduce((b, k) => (k.hariTanpaHujan > b.hariTanpaHujan ? k : b), rows[0]);
-    const p30 = rows.reduce((b, k) => (k.hujan30 < b.hujan30 ? k : b), rows[0]);
-    const avg7 = rows.reduce((s, k) => s + (k.prakiraanHujan7Hari || 0), 0) / rows.length;
-    $("kekeringan-kpis").innerHTML =
-      kpi("Status kekeringan", LABEL[st], `${rows.filter((k) => rank(k.status)).length} kecamatan ≥ waspada`, st) +
-      kpi("Hari tanpa hujan terpanjang", `${hth.hariTanpaHujan} hari`, esc(hth.nama)) +
-      kpi("Hujan 30 hari terendah", `${fmt(p30.hujan30, 0)} mm`, esc(p30.nama)) +
-      kpi("Prakiraan hujan 7 hari", `${fmt(avg7, 0)} mm`, "rata-rata kabupaten");
-    const lyr = peta("kekeringan");
-    if (lyr) titikKec(lyr, rows, (k) => k.status, (k) => `<h3>${esc(k.nama)}${k.fokusPertanian ? " ★" : ""}</h3>${badge(k.status)}<br>Hari tanpa hujan: <b>${k.hariTanpaHujan}</b><br>Hujan 30 hari: ${fmt(k.hujan30, 0)} mm · neraca air: ${fmt(k.neraca30, 0)} mm<br>Lengas tanah: ${k.kelembapanTanah == null ? "–" : fmt(k.kelembapanTanah * 100, 0) + "%"} · prakiraan 7 hari: ${fmt(k.prakiraanHujan7Hari, 0)} mm`);
-    $("kekeringan-mapnote").textContent = "Lingkaran = status kekeringan. Klik untuk hari tanpa hujan, neraca air, dan lengas tanah.";
-    const perhatian = rows.slice().sort((a, b) => rank(b.status) - rank(a.status) || b.hariTanpaHujan - a.hariTanpaHujan || a.neraca30 - b.neraca30).slice(0, 6);
-    $("kekeringan-side").innerHTML = (rank(st) ? "" : `<div class="empty"><b>Tidak ada kekeringan</b>Semua kecamatan normal. Daftar di bawah adalah yang paling kering.</div>`) +
-      perhatian.map((k) => `<div class="item ${rank(k.status) >= 2 ? "hit" : ""}"><h4>${esc(k.nama)}${k.fokusPertanian ? " ★" : ""} ${badge(k.status)}</h4><div class="meta">${k.hariTanpaHujan} hari tanpa hujan · hujan 30 hari ${fmt(k.hujan30, 0)} mm · neraca ${fmt(k.neraca30, 0)} mm</div></div>`).join("");
-    $("kekeringan-tbl").innerHTML = `<thead><tr><th class="l">Kecamatan</th><th class="l">Status</th><th>Hari tanpa hujan</th><th>Hujan 30 hr mm</th><th>Hujan 90 hr mm</th><th>Neraca 30 hr mm</th><th>Prakiraan 7 hr mm</th><th>Lengas tanah</th></tr></thead><tbody>${
-      rows.slice().sort((a, b) => rank(b.status) - rank(a.status) || b.hariTanpaHujan - a.hariTanpaHujan || a.neraca30 - b.neraca30).map((k) => `<tr><td class="l nm">${esc(k.nama)}${k.fokusPertanian ? " ★" : ""}</td><td class="l">${badge(k.status)}</td><td>${k.hariTanpaHujan}</td><td>${fmt(k.hujan30, 0)}</td><td>${fmt(k.hujan90, 0)}</td><td>${fmt(k.neraca30, 0)}</td><td>${fmt(k.prakiraanHujan7Hari, 0)}</td><td>${k.kelembapanTanah == null ? "–" : fmt(k.kelembapanTanah * 100, 0) + "%"}</td></tr>`).join("")}</tbody>`;
-    $("kekeringan-note").textContent = "Neraca air = hujan − evapotranspirasi 30 hari terakhir. ★ = kecamatan fokus pertanian (perkiraan).";
-    about("kekeringan", [`<b>Status</b>: ${esc(K.aturan || "")}`, `<b>Sumber</b>: ${esc(K.sumber || "")}. Data dari model cuaca, bukan pos hujan.`]);
-  }
-
   // ------------------------------------------------------------------ simulasi skenario
   // Simulasi hanya mengubah tampilan di browser ini (lewat ?sim= pada URL). Server menghitung skenario
   // dengan rumus yang sama seperti data live. AI Agent diuji dengan perintah /simulasi di bot.
-  const NAMA_TAB = { terpadu: "Terpadu", banjir: "Banjir", udara: "Udara", "titik-api": "Titik Api", cuaca: "Cuaca Ekstrem", gempa: "Gempa", kekeringan: "Kekeringan" };
+  const NAMA_TAB = { terpadu: "Terpadu", banjir: "Banjir", udara: "Udara", "titik-api": "Titik Api", cuaca: "Cuaca Ekstrem", gempa: "Gempa" };
   const TAB_SKEN = { cuaca: "cuaca-ekstrem" }; // nama tab di katalog skenario
   const qs0 = new URLSearchParams(location.search);
   const SX = { id: qs0.get("sim") || null, simid: qs0.get("simid") || null, katalog: [], pilihan: false, banjirKita: false };

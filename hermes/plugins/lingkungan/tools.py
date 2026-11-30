@@ -94,8 +94,12 @@ def cuaca_ekstrem_status(a):
 
 
 @_aman
-def kekeringan_status(a):
-    return _modul("kekeringan", a, lambda r: {"nama": r["nama"], "hariTanpaHujan": r.get("hariTanpaHujan"), "neraca30": r.get("neraca30")})
+def lingkungan_sumber(a):
+    d = core.ambil("sumber")
+    if d.get("_error"):
+        return {"error": d["_error"]}
+    m = a.get("modul") or "indeks"
+    return {"modul": m, "sumberData": d.get(m) or d.get("indeks"), "ket": d.get("ket")}
 
 
 @_aman
@@ -109,14 +113,14 @@ def gempa_terkini(a):
 
 TOOLS = [
     ("lingkungan_koordinator", "lingkungan_indeks", lingkungan_indeks,
-     "Indeks Lingkungan Terpadu Kabupaten Bekasi: status terpadu, rekap enam bahaya (banjir, titik api, kualitas udara, cuaca ekstrem, kekeringan, gempa), kecamatan bahaya ganda, top 5, dan catatan aturan lintas agent. Panggil pertama untuk pertanyaan umum kondisi lingkungan.",
+     "Indeks Lingkungan Terpadu Kabupaten Bekasi: status terpadu, rekap lima bahaya (banjir, titik api, kualitas udara, cuaca ekstrem, gempa), kecamatan bahaya ganda, top 5, dan catatan aturan lintas agent. Panggil pertama untuk pertanyaan umum kondisi lingkungan.",
      {}, []),
     ("lingkungan_koordinator", "lingkungan_kecamatan", lingkungan_kecamatan,
      "Semua bahaya lingkungan untuk satu kecamatan: status tiap bahaya, faktor penyebab, catatan lintas agent, dan peringkatnya.",
      {"kecamatan": {**_KEC, "description": "Nama kecamatan"}}, ["kecamatan"]),
     ("lingkungan_koordinator", "lingkungan_riwayat", lingkungan_riwayat,
      "Riwayat status yang direkam watchdog: kapan status berubah, puncak, dan kecamatan siaga/awas dari waktu ke waktu. Gunakan untuk 'sejak kapan', tren, dan laporan berkala.",
-     {"modul": {"type": "string", "enum": ["indeks", "udara", "titik-api", "cuaca-ekstrem", "kekeringan"]}, "kecamatan": _KEC,
+     {"modul": {"type": "string", "enum": ["indeks", "udara", "titik-api", "cuaca-ekstrem"]}, "kecamatan": _KEC,
       "jam": {"type": "integer", "description": "Rentang ke belakang (jam), default 72"}}, ["modul"]),
     ("lingkungan_udara", "udara_status", udara_status,
      "Kualitas udara: ISPU (dari rata-rata 24 jam PM2.5 & PM10 model CAMS), prakiraan 48 jam, PM2.5/ozon/NO2, dan stasiun terukur terdekat (AQI US-EPA) per kecamatan.",
@@ -130,7 +134,7 @@ TOOLS = [
     ("lingkungan_gempa", "gempa_terkini", gempa_terkini,
      "Gempa BMKG terbaru: magnitudo, kedalaman, wilayah, jarak ke Bekasi, intensitas yang dirasakan di Bekasi (MMI), potensi tsunami, dan status kabupaten.",
      {"jumlah": {"type": "integer", "description": "Jumlah gempa terbaru (1–15, default 5)"}}, []),
-    ("lingkungan_kekeringan", "kekeringan_status", kekeringan_status,
-     "Kekeringan per kecamatan: hari tanpa hujan (kategori BMKG), hujan 30/60/90 hari, neraca air 30 hari, kelembapan tanah, prakiraan hujan 7 hari, fokus pertanian.",
-     {"kecamatan": _KEC}, []),
+    ("lingkungan_koordinator", "lingkungan_sumber", lingkungan_sumber,
+     "Daftar sumber data resmi yang dibaca website (penyedia, nama, alamat situs, endpoint API, kegunaan). Pakai saat pengguna bertanya 'datanya dari mana' atau saat laporan butuh rujukan.",
+     {"modul": {"type": "string", "enum": ["indeks", "banjir", "udara", "titik-api", "cuaca-ekstrem", "gempa"], "description": "Bahaya yang ditanya (default indeks = semua)"}}, []),
 ]

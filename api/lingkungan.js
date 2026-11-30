@@ -1,6 +1,6 @@
 // Satu fungsi serverless untuk semua modul lingkungan (hemat kuota 12 fungsi Vercel Hobby).
 // URL publik (lihat rewrites di vercel.json):
-//   /api/udara  /api/titik-api  /api/cuaca-ekstrem  /api/gempa  /api/kekeringan  /api/indeks  /api/skenario
+//   /api/udara  /api/titik-api  /api/cuaca-ekstrem  /api/gempa  /api/indeks  /api/skenario  /api/sumber
 // atau langsung /api/lingkungan?modul=<nama>
 // Simulasi: tambahkan ?sim=<id skenario>[&simid=<penanda aktivasi>] (lihat /api/skenario).
 import { send, fail } from "./_lib.js";

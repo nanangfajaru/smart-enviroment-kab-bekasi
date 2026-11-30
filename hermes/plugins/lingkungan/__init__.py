@@ -1,7 +1,7 @@
 """Plugin Hermes: Lingkungan – tim agent Smart Environment Kabupaten Bekasi.
 
 Toolset per agent (dipakai cron untuk membatasi peran tiap agent spesialis):
-  lingkungan_koordinator · lingkungan_udara · lingkungan_titik_api · lingkungan_cuaca · lingkungan_gempa · lingkungan_kekeringan
+  lingkungan_koordinator · lingkungan_udara · lingkungan_titik_api · lingkungan_cuaca · lingkungan_gempa
 Hook pre_llm_call menyisipkan ringkasan Indeks Lingkungan Terpadu (hanya saat berubah).
 Slash command /lingkungan [kecamatan] menampilkan status tanpa memanggil model.
 Slash command /simulasi [daftar | <skenario> [menit] | stop] menyalakan mode uji: semua agent & watchdog

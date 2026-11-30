@@ -67,19 +67,12 @@ export const SKENARIO = {
     gempa: { magnitudo: 6.2, lat: -6.98, lon: 106.95, kedalaman: "15 km", wilayah: "SIMULASI – 20 km BaratLaut Kab. Cianjur", dirasakan: "V Kab. Bekasi, V Bogor, IV Jakarta" },
     harapan: ["gempa-watchdog bangun: status Awas", "pesan berisi pemeriksaan bangunan publik"],
   },
-  "kekeringan": {
-    nama: "Kemarau panjang", tab: ["kekeringan"],
-    ket: "45 hari tanpa hujan di kecamatan pertanian utara.",
-    kering: { kecamatan: UTARA, hari: 45 },
-    harapan: ["kekeringan-watchdog bangun: utara Siaga", "buletin untuk pertanian & air bersih"],
-  },
-  "kemarau-api": {
-    nama: "Kemarau + kebakaran + asap", tab: ["terpadu", "titik-api", "kekeringan", "udara"],
-    ket: "Utara 45 hari tanpa hujan, 2 titik api di Cabangbungin, udara Tidak Sehat. Menguji aturan lintas agent: kekeringan mempertajam titik api.",
-    kering: { kecamatan: UTARA, hari: 45 },
-    api: [{ kecamatan: "Cabangbungin", jumlah: 2, frp: 6 }],
+  "api-asap": {
+    nama: "Kebakaran + asap", tab: ["terpadu", "titik-api", "udara"],
+    ket: "4 titik api di Cabangbungin (FRP ±9 MW) dan udara Tidak Sehat di wilayah utara. Menguji bahaya ganda titik api + udara.",
+    api: [{ kecamatan: "Cabangbungin", jumlah: 4, frp: 9 }],
     udara: { aqi: 170, ispu: 140, kecamatan: UTARA },
-    harapan: ["indeks: titik api Cabangbungin naik satu tingkat karena kering", "koordinator-watchdog bangun: bahaya ganda", "titik-api, kekeringan, udara watchdog bangun"],
+    harapan: ["titik-api-watchdog bangun: Cabangbungin Siaga", "udara-watchdog bangun: utara Waspada", "koordinator-watchdog bangun: bahaya ganda"],
   },
   "hujan-ekstrem": {
     nama: "Hujan ekstrem + banjir", tab: ["terpadu", "banjir", "cuaca"],

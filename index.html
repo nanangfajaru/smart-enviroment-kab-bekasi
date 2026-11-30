@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smart Environment Kabupaten Bekasi</title>
-<meta name="description" content="Dashboard realtime Smart Environment Kabupaten Bekasi: indeks terpadu, banjir, kualitas udara, titik api, cuaca ekstrem, gempa, dan kekeringan di 23 kecamatan.">
+<meta name="description" content="Dashboard realtime Smart Environment Kabupaten Bekasi: indeks terpadu, banjir, kualitas udara, titik api, cuaca ekstrem, dan gempa di 23 kecamatan.">
 <link rel="stylesheet" href="assets/vendor/leaflet.css">
 <link rel="stylesheet" href="assets/style.css">
 </head>
@@ -24,7 +24,7 @@
     <div>
       <p class="kicker">Smart City · Smart Environment · Kabupaten Bekasi</p>
       <h1>Smart Environment Kabupaten Bekasi</h1>
-      <p class="lead">Pemantauan realtime enam bahaya lingkungan di 23 kecamatan: banjir, kualitas udara, titik api, cuaca ekstrem, gempa, dan kekeringan. Data yang sama dibaca tim AI Agent.</p>
+      <p class="lead">Pemantauan realtime lima bahaya lingkungan di 23 kecamatan: banjir, kualitas udara, titik api, cuaca ekstrem, dan gempa. Data yang sama dibaca tim AI Agent.</p>
     </div>
     <div class="live">
       <span class="dot" id="liveDot"></span>
@@ -36,7 +36,7 @@
     </div>
   </div>
 </header>
-<nav class="tabbar" aria-label="Bahaya lingkungan"><div class="sxbanner" id="sxBanner" role="status" hidden><div class="wrap sxb-row"><span class="sxb-tag">MODE SIMULASI</span><span><b id="sxNama">–</b> — data buatan untuk menguji AI Agent, <u>bukan kejadian nyata</u></span><button type="button" id="sxStop">Hentikan simulasi</button></div></div><div class="wrap tabs" role="tablist"><a class="tab" id="t-terpadu" href="#terpadu" role="tab" data-tab="terpadu"><span class="tdot" data-dot="terpadu"></span>Terpadu</a><a class="tab" id="t-banjir" href="#banjir" role="tab" data-tab="banjir"><span class="tdot" data-dot="banjir"></span>Banjir</a><a class="tab" id="t-udara" href="#udara" role="tab" data-tab="udara"><span class="tdot" data-dot="udara"></span>Udara</a><a class="tab" id="t-titik-api" href="#titik-api" role="tab" data-tab="titik-api"><span class="tdot" data-dot="titik-api"></span>Titik Api</a><a class="tab" id="t-cuaca" href="#cuaca" role="tab" data-tab="cuaca"><span class="tdot" data-dot="cuaca"></span>Cuaca Ekstrem</a><a class="tab" id="t-gempa" href="#gempa" role="tab" data-tab="gempa"><span class="tdot" data-dot="gempa"></span>Gempa</a><a class="tab" id="t-kekeringan" href="#kekeringan" role="tab" data-tab="kekeringan"><span class="tdot" data-dot="kekeringan"></span>Kekeringan</a></div></nav>
+<nav class="tabbar" aria-label="Bahaya lingkungan"><div class="sxbanner" id="sxBanner" role="status" hidden><div class="wrap sxb-row"><span class="sxb-tag">MODE SIMULASI</span><span><b id="sxNama">–</b> — data buatan untuk menguji AI Agent, <u>bukan kejadian nyata</u></span><button type="button" id="sxStop">Hentikan simulasi</button></div></div><div class="wrap tabs" role="tablist"><a class="tab" id="t-terpadu" href="#terpadu" role="tab" data-tab="terpadu"><span class="tdot" data-dot="terpadu"></span>Terpadu</a><a class="tab" id="t-banjir" href="#banjir" role="tab" data-tab="banjir"><span class="tdot" data-dot="banjir"></span>Banjir</a><a class="tab" id="t-udara" href="#udara" role="tab" data-tab="udara"><span class="tdot" data-dot="udara"></span>Udara</a><a class="tab" id="t-titik-api" href="#titik-api" role="tab" data-tab="titik-api"><span class="tdot" data-dot="titik-api"></span>Titik Api</a><a class="tab" id="t-cuaca" href="#cuaca" role="tab" data-tab="cuaca"><span class="tdot" data-dot="cuaca"></span>Cuaca Ekstrem</a><a class="tab" id="t-gempa" href="#gempa" role="tab" data-tab="gempa"><span class="tdot" data-dot="gempa"></span>Gempa</a></div></nav>
 <div class="sxbar" id="sxbar"><div class="wrap sx-row">
   <div class="sx-seg" role="group" aria-label="Sumber data dashboard">
     <button type="button" data-sx="live" aria-pressed="true">● Live</button>
@@ -65,7 +65,7 @@
       </div>
     </section>
     <section class="card">
-      <div class="card-h"><h2>Peringkat indeks terpadu</h2><span class="sub">status = bahaya terburuk · skor = jumlah tingkat enam bahaya (0–18) · klik baris untuk detail</span></div>
+      <div class="card-h"><h2>Peringkat indeks terpadu</h2><span class="sub">status = bahaya terburuk · skor = jumlah tingkat lima bahaya (0–18) · klik baris untuk detail</span></div>
       <div class="table-wrap"><table id="terpadu-tbl"></table></div>
     </section>
     <section class="card about"><h2>Cara indeks terpadu dihitung</h2><div id="terpadu-about"></div><p class="status-key" id="terpadu-key"></p>
@@ -191,9 +191,9 @@
   <section class="card about">
     <h2>Sumber data banjir (live)</h2>
     <ul class="src">
-      <li><b>BMKG</b> – Prakiraan cuaca per desa (<code>api.bmkg.go.id/publik/prakiraan-cuaca</code>) dan peringatan dini cuaca (<code>bmkg.go.id/alerts/nowcast</code>). Sumber: BMKG.</li>
-      <li><b>Open-Meteo</b> – Curah hujan per jam dan elevasi (<code>api.open-meteo.com</code>), debit sungai model GloFAS (<code>flood-api.open-meteo.com</code>), dan tinggi muka laut/pasang surut model SMOC (<code>marine-api.open-meteo.com</code>).</li>
-      <li><b>PetaBencana.id</b> – Laporan banjir dari warga (<code>api.petabencana.id/reports</code>).</li>
+      <li><b>BMKG</b> – Prakiraan cuaca per desa: <a href="https://data.bmkg.go.id/prakiraan-cuaca/" target="_blank" rel="noopener">data.bmkg.go.id/prakiraan-cuaca</a> (API <code>api.bmkg.go.id/publik/prakiraan-cuaca</code>). Peringatan dini cuaca: <a href="https://www.bmkg.go.id/alerts/nowcast/id" target="_blank" rel="noopener">bmkg.go.id/alerts/nowcast</a>.</li>
+      <li><b>Open-Meteo</b> – Curah hujan per jam &amp; elevasi: <a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener">open-meteo.com/en/docs</a>. Debit sungai model GloFAS: <a href="https://open-meteo.com/en/docs/flood-api" target="_blank" rel="noopener">open-meteo.com/en/docs/flood-api</a>. Muka laut/pasang surut model SMOC: <a href="https://open-meteo.com/en/docs/marine-weather-api" target="_blank" rel="noopener">open-meteo.com/en/docs/marine-weather-api</a>.</li>
+      <li><b>PetaBencana.id</b> – Laporan banjir dari warga (pelengkap): <a href="https://petabencana.id/" target="_blank" rel="noopener">petabencana.id</a> (API <code>api.petabencana.id/reports</code>).</li>
     </ul>
   </section>
   </div>
@@ -281,28 +281,7 @@
     <section class="card about"><h2>Cara status dihitung &amp; sumber data</h2><div id="gempa-about"></div></section>
   </div>
 
-  <div class="panel" id="p-kekeringan" data-tab="kekeringan" role="tabpanel" aria-labelledby="t-kekeringan" hidden>
-    <section class="kpis lk-kpis lk-kpis4" id="kekeringan-kpis" aria-live="polite"></section>
-    <section class="grid-2 map-row">
-      <div class="card map-card">
-        <div class="card-h"><h2>Peta kekeringan</h2><span class="sub">hari tanpa hujan per kecamatan</span></div>
-        <div class="lk-map" id="kekeringan-map" role="img" aria-label="Peta kekeringan Kabupaten Bekasi"></div>
-        <p class="note" id="kekeringan-mapnote"></p>
-      </div>
-      <div class="card">
-        <div class="card-h"><h2>Perlu perhatian</h2><span class="sub">kecamatan terkering &amp; fokus pertanian</span></div>
-        <div id="kekeringan-side" class="list"></div>
-      </div>
-    </section>
-    <section class="card">
-      <div class="card-h"><h2>Kekeringan per kecamatan</h2><span class="sub">hari tanpa hujan · neraca air 30 hari · ★ = fokus pertanian</span></div>
-      <div class="table-wrap tbl-scroll"><table id="kekeringan-tbl"></table></div>
-      <p class="note" id="kekeringan-note"></p>
-    </section>
-    <section class="card about"><h2>Cara status dihitung &amp; sumber data</h2><div id="kekeringan-about"></div></section>
-  </div>
-
-  <p class="muted src-foot">Kode sumber: <a href="https://github.com/nanangfajaru/smart-enviroment-kab-bekasi">github.com/nanangfajaru/smart-enviroment-kab-bekasi</a> · Endpoint JSON: <code>/api/indeks</code> <code>/api/udara</code> <code>/api/titik-api</code> <code>/api/cuaca-ekstrem</code> <code>/api/gempa</code> <code>/api/kekeringan</code> <code>/api/cuaca</code> <code>/api/sungai</code> <code>/api/laut</code></p>
+  <p class="muted src-foot">Kode sumber: <a href="https://github.com/nanangfajaru/smart-enviroment-kab-bekasi">github.com/nanangfajaru/smart-enviroment-kab-bekasi</a> · Endpoint JSON: <code>/api/indeks</code> <code>/api/udara</code> <code>/api/titik-api</code> <code>/api/cuaca-ekstrem</code> <code>/api/gempa</code> <code>/api/sumber</code> <code>/api/cuaca</code> <code>/api/sungai</code> <code>/api/laut</code></p>
 </main>
 <footer class="wrap foot">Smart Environment Kabupaten Bekasi · data diperbarui otomatis setiap 10 menit</footer>
 

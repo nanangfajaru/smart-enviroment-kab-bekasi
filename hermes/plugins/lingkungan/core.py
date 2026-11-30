@@ -1,7 +1,7 @@
 """Inti plugin Lingkungan (Smart Environment Kabupaten Bekasi) untuk Hermes Agent.
 
 Agent TIDAK memanggil API luar. Semua data dibaca dari website pusat data:
-  /api/indeks  /api/udara  /api/titik-api  /api/cuaca-ekstrem  /api/gempa  /api/kekeringan
+  /api/indeks  /api/udara  /api/titik-api  /api/cuaca-ekstrem  /api/gempa  /api/sumber
 Status dan skor sudah dihitung di server, sehingga angka agent = angka dashboard.
 
 Modul ini juga menyimpan riwayat status (SQLite) dan mendeteksi eskalasi untuk watchdog cron.
@@ -31,11 +31,11 @@ MODUL = {  # nama modul → (endpoint, ttl cache detik)
     "titik-api": ("/api/titik-api", 300),
     "cuaca-ekstrem": ("/api/cuaca-ekstrem", 600),
     "gempa": ("/api/gempa", 60),
-    "kekeringan": ("/api/kekeringan", 3600),
+    "sumber": ("/api/sumber", 86400),
 }
-NAMA_BAHAYA = {"banjir": "Banjir", "titikApi": "Titik api", "udara": "Kualitas udara", "cuacaEkstrem": "Cuaca ekstrem", "kekeringan": "Kekeringan", "gempa": "Gempa"}
+NAMA_BAHAYA = {"banjir": "Banjir", "titikApi": "Titik api", "udara": "Kualitas udara", "cuacaEkstrem": "Cuaca ekstrem", "gempa": "Gempa"}
 # Ambang alarm watchdog per modul (bisa diubah lewat env LINGKUNGAN_MIN_<MODUL>, mis. LINGKUNGAN_MIN_UDARA=siaga)
-MIN_DEFAULT = {"udara": "waspada", "titik-api": "waspada", "cuaca-ekstrem": "siaga", "kekeringan": "waspada", "multi": "siaga", "dini-banjir": "siaga"}
+MIN_DEFAULT = {"udara": "waspada", "titik-api": "waspada", "cuaca-ekstrem": "siaga", "multi": "siaga", "dini-banjir": "siaga"}
 
 
 def rank(s: str | None) -> int:

@@ -1,6 +1,6 @@
 name: smart-environment-bekasi
 version: 2.0.0
-description: 'Tim AI Agent Smart Environment Kabupaten Bekasi (model bebas): Koordinator + agent banjir, kualitas udara, titik api, cuaca ekstrem, gempa, dan kekeringan. Semua data dibaca dari website pusat
+description: 'Tim AI Agent Smart Environment Kabupaten Bekasi (model bebas): Koordinator + agent banjir, kualitas udara, titik api, cuaca ekstrem, dan gempa. Semua data dibaca dari website pusat
   data; watchdog tanpa token saat aman; siaran publik dengan persetujuan manusia.'
 author: Smart Environment Kabupaten Bekasi
 license: MIT
@@ -52,7 +52,6 @@ distribution_owned:
 - scripts/watchdog_titik_api.py
 - scripts/watchdog_cuaca.py
 - scripts/watchdog_gempa.py
-- scripts/watchdog_kekeringan.py
 - scripts/watchdog_koordinator.py
 - cron/jobs.json
 - distribution.yaml

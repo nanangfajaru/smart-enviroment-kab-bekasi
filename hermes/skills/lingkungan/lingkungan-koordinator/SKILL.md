@@ -7,7 +7,7 @@ license: MIT
 metadata:
   hermes:
     tags: [Smart Environment, Koordinator, Multi-agent, Bekasi]
-    related_skills: [agent-udara, agent-titik-api, agent-cuaca-ekstrem, agent-gempa, agent-kekeringan, siaga-banjir-operasi]
+    related_skills: [agent-udara, agent-titik-api, agent-cuaca-ekstrem, agent-gempa, siaga-banjir-operasi]
     requires_toolsets: [lingkungan_koordinator]
 ---
 
@@ -26,8 +26,7 @@ metadata:
 | Titik api | `lingkungan_titik_api` | `agent-titik-api` |
 | Cuaca ekstrem | `lingkungan_cuaca` | `agent-cuaca-ekstrem` |
 | Gempa | `lingkungan_gempa` | `agent-gempa` |
-| Kekeringan | `lingkungan_kekeringan` | `agent-kekeringan` |
-Semua data berasal dari website pusat data (bukan API luar langsung).
+Semua data berasal dari website pusat data (bukan API luar langsung). Bila ditanya asal data atau menyusun laporan resmi, panggil `lingkungan_sumber` dan sebutkan penyedia beserta alamat situsnya.
 
 ## Procedure
 1. **Selalu mulai** dengan `lingkungan_indeks` (atau `lingkungan_kecamatan` untuk satu wilayah).
@@ -43,14 +42,13 @@ Semua data berasal dari website pusat data (bukan API luar langsung).
    ```
    Kirim hanya agent yang relevan (bahaya ≥ Waspada atau yang ditanya). Gabungkan hasilnya: jangan menyalin mentah.
 4. **Aturan lintas agent** yang sudah dihitung server (lihat `catatan` per kecamatan):
-   - kekeringan ≥21 hari tanpa hujan → status titik api naik satu tingkat;
    - hujan ≥50 mm dalam 6 jam → peringatan dini banjir: panggil `siaga_skenario` dengan tambahan hujan tersebut untuk melihat kecamatan yang akan naik status.
-5. Prioritas tindakan: keselamatan jiwa (banjir/cuaca/gempa Awas) → kesehatan (udara, asap, panas) → pencegahan (kekeringan, titik api).
+5. Prioritas tindakan: keselamatan jiwa (banjir/cuaca/gempa Awas) → kesehatan (udara, asap, panas) → pencegahan (titik api).
 
 ## Format briefing pagi (teks polos, ≤1.200 karakter)
 ```
 BRIEFING LINGKUNGAN KAB. BEKASI – <hari, tanggal> <jam> WIB
-Status terpadu: <STATUS> · Banjir <x> · Api <x> · Udara <x> · Cuaca <x> · Kering <x> · Gempa <x>
+Status terpadu: <STATUS> · Banjir <x> · Api <x> · Udara <x> · Cuaca <x> · Gempa <x>
 Perlu perhatian:
 - <Kecamatan>: <bahaya – faktor utama>
 Hari ini: <prakiraan penting: hujan lebat/jam, panas puncak, udara memburuk, pasang laut>

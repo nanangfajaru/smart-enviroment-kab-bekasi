@@ -7,7 +7,7 @@ license: MIT
 metadata:
   hermes:
     tags: [Titik Api, Kebakaran, FIRMS, Asap, Bekasi]
-    related_skills: [lingkungan-koordinator, agent-udara, agent-kekeringan]
+    related_skills: [lingkungan-koordinator, agent-udara, agent-cuaca-ekstrem]
     requires_toolsets: [lingkungan_titik_api]
 ---
 
@@ -25,7 +25,7 @@ Pertanyaan kebakaran lahan/sampah, asap, hotspot; cron `titik-api-watchdog`.
 ## Procedure
 1. `titik_api_status`. Kelompokkan titik yang berdekatan (≤1 km, selisih waktu <1 jam) sebagai satu kejadian.
 2. Sebut lokasi (kecamatan/terdekat + koordinat), waktu WIB, keyakinan, FRP, dan **arah asap**.
-3. Cek `lingkungan_kecamatan` untuk kekeringan: bila kering (≥21 hari tanpa hujan), tegaskan risiko meluas.
+3. Cek `cuaca_ekstrem_status` kecamatan itu: angin kencang atau suhu terasa tinggi menandakan risiko api meluas dan asap menyebar lebih jauh.
 4. Rekomendasi: Damkar/BPBD verifikasi lapangan (berikan koordinat), DLH cek pembakaran sampah terbuka/TPS liar, Camat imbau warga di arah asap, Agent Udara pantau PM2.5.
 
 ## Peringatan (cron)
