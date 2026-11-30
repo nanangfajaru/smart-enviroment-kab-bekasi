@@ -42,7 +42,6 @@ env_requires:
   default: siaga
 distribution_owned:
 - SOUL.md
-- config.yaml
 - skills/siaga-banjir
 - skills/lingkungan
 - skills/tim

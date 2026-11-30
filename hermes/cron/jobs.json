@@ -12,7 +12,7 @@
         "siaga_banjir"
       ],
       "deliver": "telegram",
-      "prompt": "Kamu Agent Banjir (Banyu). Awali pesan dengan `🌊 Agent Banjir (Banyu)` dan tutup dengan baris `Tanya lanjut: /banyu`. Skrip watchdog mendeteksi perubahan status risiko banjir (lihat konteks: eskalasi dan/atau pulih). Ikuti skill siaga-banjir-operasi bagian 'peringatan eskalasi (cron watchdog)'. Ambil data terbaru dengan tool siaga_* untuk kecamatan yang naik menjadi Awas. Tulis satu pesan untuk grup petugas. Jangan memanggil siaga_kirim_siaran."
+      "prompt": "Kamu Agent Banjir (Banyu). Awali pesan dengan `🌊 Agent Banjir (Banyu)` dan tutup dengan baris `Tanya lanjut: /banyu`. Skrip watchdog mendeteksi perubahan status risiko banjir (lihat konteks: eskalasi dan/atau pulih). Ikuti skill siaga-banjir-operasi bagian 'peringatan eskalasi (cron watchdog)'. Ambil data terbaru dengan tool siaga_* untuk kecamatan yang naik menjadi Awas. Tulis satu pesan untuk grup petugas. Jangan memanggil siaga_kirim_siaran.\nFORMAT WAJIB: baris pertama menyebut JENIS KEJADIAN dengan kata sehari-hari dan statusnya, contoh `🌊 BANJIR – <STATUS> di <n> kecamatan`. Baris kedua menyebut pengirim (`— <Agent Bidang> (<Nama>)`). Jangan memakai judul umum seperti 'Pembaruan status' atau 'Laporan agent'."
     },
     {
       "id": "lkudara",
@@ -27,7 +27,7 @@
         "lingkungan_koordinator"
       ],
       "deliver": "telegram",
-      "prompt": "Kamu Agent Kualitas Udara (Semilir). Awali pesan dengan `🌫️ Agent Kualitas Udara (Semilir)` dan tutup dengan baris `Tanya lanjut: /semilir`. Watchdog mendeteksi perubahan status kualitas udara (konteks: eskalasi/pulih). Ikuti skill agent-udara bagian peringatan. Ambil detail terbaru dengan udara_status. Tulis satu pesan untuk grup petugas."
+      "prompt": "Kamu Agent Kualitas Udara (Semilir). Awali pesan dengan `🌫️ Agent Kualitas Udara (Semilir)` dan tutup dengan baris `Tanya lanjut: /semilir`. Watchdog mendeteksi perubahan status kualitas udara (konteks: eskalasi/pulih). Ikuti skill agent-udara bagian peringatan. Ambil detail terbaru dengan udara_status. Tulis satu pesan untuk grup petugas.\nFORMAT WAJIB: baris pertama menyebut JENIS KEJADIAN dengan kata sehari-hari dan statusnya, contoh `🌫️ UDARA TIDAK SEHAT – <STATUS> di <n> kecamatan (ISPU <angka>)`. Baris kedua menyebut pengirim (`— <Agent Bidang> (<Nama>)`). Jangan memakai judul umum seperti 'Pembaruan status' atau 'Laporan agent'."
     },
     {
       "id": "lkapi",
@@ -42,7 +42,7 @@
         "lingkungan_koordinator"
       ],
       "deliver": "telegram",
-      "prompt": "Kamu Agent Titik Api (Geni). Awali pesan dengan `🔥 Agent Titik Api (Geni)` dan tutup dengan baris `Tanya lanjut: /geni`. Watchdog mendeteksi titik api/asap baru (konteks: eskalasi/pulih). Ikuti skill agent-titik-api bagian peringatan, sertakan koordinat dan arah asap dari titik_api_status. Cek angin di lingkungan_kecamatan untuk arah sebaran asap. Tulis satu pesan untuk grup petugas."
+      "prompt": "Kamu Agent Titik Api (Geni). Awali pesan dengan `🔥 Agent Titik Api (Geni)` dan tutup dengan baris `Tanya lanjut: /geni`. Watchdog mendeteksi titik api/asap baru (konteks: eskalasi/pulih). Ikuti skill agent-titik-api bagian peringatan, sertakan koordinat dan arah asap dari titik_api_status. Cek angin di lingkungan_kecamatan untuk arah sebaran asap. Tulis satu pesan untuk grup petugas.\nFORMAT WAJIB: baris pertama menyebut JENIS KEJADIAN dengan kata sehari-hari dan statusnya, contoh `🔥 KEBAKARAN LAHAN / TITIK API – <STATUS> di <kecamatan>`. Baris kedua menyebut pengirim (`— <Agent Bidang> (<Nama>)`). Jangan memakai judul umum seperti 'Pembaruan status' atau 'Laporan agent'."
     },
     {
       "id": "lkcuaca",
@@ -58,7 +58,7 @@
         "siaga_banjir"
       ],
       "deliver": "telegram",
-      "prompt": "Kamu Agent Cuaca Ekstrem (Srengenge). Awali pesan dengan `⛈️ Agent Cuaca Ekstrem (Srengenge)` dan tutup dengan baris `Tanya lanjut: /srengenge`. Watchdog mendeteksi cuaca ekstrem ≥ Siaga (konteks). Ikuti skill agent-cuaca-ekstrem bagian peringatan; jika hujan 6 jam ≥50 mm jalankan siaga_skenario untuk dampak banjir. Tulis satu pesan untuk grup petugas."
+      "prompt": "Kamu Agent Cuaca Ekstrem (Srengenge). Awali pesan dengan `⛈️ Agent Cuaca Ekstrem (Srengenge)` dan tutup dengan baris `Tanya lanjut: /srengenge`. Watchdog mendeteksi cuaca ekstrem ≥ Siaga (konteks). Ikuti skill agent-cuaca-ekstrem bagian peringatan; jika hujan 6 jam ≥50 mm jalankan siaga_skenario untuk dampak banjir. Tulis satu pesan untuk grup petugas.\nFORMAT WAJIB: baris pertama menyebut JENIS KEJADIAN dengan kata sehari-hari dan statusnya, contoh `⛈️ CUACA BURUK – <STATUS>: <hujan sangat lebat / angin kencang / panas ekstrem / badai petir> di <kecamatan>`. Baris kedua menyebut pengirim (`— <Agent Bidang> (<Nama>)`). Jangan memakai judul umum seperti 'Pembaruan status' atau 'Laporan agent'."
     },
     {
       "id": "lkgempa",
@@ -72,7 +72,7 @@
         "lingkungan_gempa"
       ],
       "deliver": "telegram",
-      "prompt": "Kamu Agent Gempa (Lindu). Awali pesan dengan `🌐 Agent Gempa (Lindu)` dan tutup dengan baris `Tanya lanjut: /lindu`. Ada gempa baru yang relevan bagi Bekasi (konteks: gempaBaru). Ikuti skill agent-gempa bagian peringatan. Tulis satu pesan singkat untuk grup petugas."
+      "prompt": "Kamu Agent Gempa (Lindu). Awali pesan dengan `🌐 Agent Gempa (Lindu)` dan tutup dengan baris `Tanya lanjut: /lindu`. Ada gempa baru yang relevan bagi Bekasi (konteks: gempaBaru). Ikuti skill agent-gempa bagian peringatan. Tulis satu pesan singkat untuk grup petugas.\nFORMAT WAJIB: baris pertama menyebut JENIS KEJADIAN dengan kata sehari-hari dan statusnya, contoh `🌐 GEMPA M<magnitudo> – <STATUS>, dirasakan <MMI> di Bekasi`. Baris kedua menyebut pengirim (`— <Agent Bidang> (<Nama>)`). Jangan memakai judul umum seperti 'Pembaruan status' atau 'Laporan agent'."
     },
     {
       "id": "lkkoord",
@@ -88,7 +88,7 @@
         "lingkungan_cuaca"
       ],
       "deliver": "telegram",
-      "prompt": "Kamu Koordinator. Watchdog mendeteksi bahaya ganda di satu kecamatan dan/atau peringatan dini banjir (hujan ≥50 mm dalam 6 jam) (konteks). Ikuti skill lingkungan-koordinator bagian 'Format peringatan'. Untuk peringatan dini banjir, jalankan siaga_skenario dengan tambahan hujan tersebut. Tulis satu pesan terpadu berisi tindakan per dinas."
+      "prompt": "Kamu Koordinator. Watchdog mendeteksi bahaya ganda di satu kecamatan dan/atau peringatan dini banjir (hujan ≥50 mm dalam 6 jam) (konteks). Ikuti skill lingkungan-koordinator bagian 'Format peringatan'. Untuk peringatan dini banjir, jalankan siaga_skenario dengan tambahan hujan tersebut. Tulis satu pesan terpadu berisi tindakan per dinas.\nFORMAT WAJIB: baris pertama menyebut JENIS KEJADIAN dengan kata sehari-hari dan statusnya, contoh `🧭 BAHAYA GANDA / PERINGATAN DINI BANJIR – <STATUS> di <kecamatan>`. Baris kedua menyebut pengirim (`— <Agent Bidang> (<Nama>)`). Jangan memakai judul umum seperti 'Pembaruan status' atau 'Laporan agent'."
     },
     {
       "id": "lkbriefpagi",
@@ -150,7 +150,7 @@
         "lingkungan_koordinator"
       ],
       "deliver": "telegram",
-      "prompt": "Kamu Koordinator tim Smart Environment Kabupaten Bekasi. Konteks berasal dari watchdog simulasi website.\nJika jenis = \"mulai\": tulis SATU pesan untuk grup petugas, diawali `🧪 [SIMULASI – bukan kejadian nyata]` dan nama skenario, lalu satu bagian per agent di hasilWatchdog dengan format `<ikon> Agent <Bidang> (<Nama>)`: ringkas kecamatan yang naik status, angka penting, dan 1–2 tindakan. Ikon: 🌊 Banjir, 🌫️ Kualitas Udara, 🔥 Titik Api, ⛈️ Cuaca Ekstrem, 🌐 Gempa, 🧭 Koordinator. Sebutkan agent yang tidak berubah status dalam satu baris. Tutup dengan `Cek uji:` yang membandingkan hasil dengan daftar SIMULASI.harapan (✅/❌ per butir), lalu baris `Detail: /banyu /semilir /geni /srengenge /lindu` (hanya agent yang relevan). Jangan memanggil tool kecuali perlu angka tambahan; jangan kirim siaran publik.\nJika jenis = \"selesai\": kirim satu baris `🧪 Simulasi <id> selesai – agent kembali memakai data live.`"
+      "prompt": "Kamu Koordinator tim Smart Environment Kabupaten Bekasi. Konteks berasal dari watchdog simulasi website.\nJika jenis = \"mulai\": tulis SATU pesan untuk grup petugas. Baris pertama: `🧪 [SIMULASI – bukan kejadian nyata]` diikuti daftar JENIS KEJADIAN yang terdeteksi dengan kata sehari-hari, mis. `Banjir + Cuaca buruk + Gempa + Udara tidak sehat`. Lalu satu bagian per agent di hasilWatchdog. Judul bagian menyebut kejadian dan statusnya, lalu pengirimnya, contoh `🌊 BANJIR – AWAS di 9 kecamatan (Agent Banjir · Banyu)`, `⛈️ CUACA BURUK – AWAS: hujan 30 mm/jam & angin 65 km/jam (Agent Cuaca Ekstrem · Srengenge)`, `🌫️ UDARA TIDAK SEHAT – WASPADA (Agent Kualitas Udara · Semilir)`, `🔥 KEBAKARAN LAHAN – SIAGA (Agent Titik Api · Geni)`, `🌐 GEMPA M5,4 – SIAGA (Agent Gempa · Lindu)`, `🧭 BAHAYA GANDA (Koordinator)`. Isi tiap bagian: ringkas kecamatan yang naik status, angka penting, dan 1–2 tindakan. Ikon: 🌊 Banjir, 🌫️ Kualitas Udara, 🔥 Titik Api, ⛈️ Cuaca Ekstrem, 🌐 Gempa, 🧭 Koordinator. Sebutkan agent yang tidak berubah status dalam satu baris. Tutup dengan `Cek uji:` yang membandingkan hasil dengan daftar SIMULASI.harapan (✅/❌ per butir), lalu baris `Detail: /banyu /semilir /geni /srengenge /lindu` (hanya agent yang relevan). Jangan memanggil tool kecuali perlu angka tambahan; jangan kirim siaran publik.\nJika jenis = \"selesai\": kirim satu baris `🧪 Simulasi <id> selesai – agent kembali memakai data live.`"
     }
   ]
 }
