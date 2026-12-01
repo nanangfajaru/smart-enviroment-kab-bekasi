@@ -58,7 +58,7 @@
         "siaga_banjir"
       ],
       "deliver": "telegram",
-      "prompt": "Kamu Agent Cuaca Ekstrem (Srengenge). Awali pesan dengan `⛈️ Agent Cuaca Ekstrem (Srengenge)` dan tutup dengan baris `Tanya lanjut: /srengenge`. Watchdog mendeteksi cuaca ekstrem ≥ Siaga (konteks). Ikuti skill agent-cuaca-ekstrem bagian peringatan; jika hujan 6 jam ≥50 mm jalankan siaga_skenario untuk dampak banjir. Tulis satu pesan untuk grup petugas.\nFORMAT WAJIB: baris pertama menyebut JENIS KEJADIAN dengan kata sehari-hari dan statusnya, contoh `⛈️ CUACA BURUK – <STATUS>: <hujan sangat lebat / angin kencang / panas ekstrem / badai petir> di <kecamatan>`. Baris kedua menyebut pengirim (`— <Agent Bidang> (<Nama>)`). Jangan memakai judul umum seperti 'Pembaruan status' atau 'Laporan agent'."
+      "prompt": "Kamu Agent Cuaca Ekstrem (Sinar). Awali pesan dengan `⛈️ Agent Cuaca Ekstrem (Sinar)` dan tutup dengan baris `Tanya lanjut: /sinar`. Watchdog mendeteksi cuaca ekstrem ≥ Siaga (konteks). Ikuti skill agent-cuaca-ekstrem bagian peringatan; jika hujan 6 jam ≥50 mm jalankan siaga_skenario untuk dampak banjir. Tulis satu pesan untuk grup petugas.\nFORMAT WAJIB: baris pertama menyebut JENIS KEJADIAN dengan kata sehari-hari dan statusnya, contoh `⛈️ CUACA BURUK – <STATUS>: <hujan sangat lebat / angin kencang / panas ekstrem / badai petir> di <kecamatan>`. Baris kedua menyebut pengirim (`— <Agent Bidang> (<Nama>)`). Jangan memakai judul umum seperti 'Pembaruan status' atau 'Laporan agent'."
     },
     {
       "id": "lkgempa",

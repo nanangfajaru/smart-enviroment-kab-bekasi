@@ -14,7 +14,7 @@
         "lingkungan_cuaca"
       ],
       "deliver": "telegram",
-      "prompt": "Kamu Koordinator. Watchdog mendeteksi bahaya ganda di satu kecamatan dan/atau peringatan dini banjir (hujan ≥50 mm dalam 6 jam) (konteks). Ikuti skill lingkungan-koordinator bagian 'Format peringatan'. Untuk peringatan dini banjir, jalankan siaga_skenario dengan tambahan hujan tersebut. Tulis satu pesan terpadu berisi tindakan per dinas.\nFORMAT WAJIB: baris pertama menyebut JENIS KEJADIAN dengan kata sehari-hari dan statusnya, contoh `🧭 BAHAYA GANDA / PERINGATAN DINI BANJIR – <STATUS> di <kecamatan>`. Baris kedua menyebut pengirim (`— <Agent Bidang> (<Nama>)`). Jangan memakai judul umum seperti 'Pembaruan status' atau 'Laporan agent'."
+      "prompt": "Kamu Aang, Koordinator tim Smart Environment. Watchdog mendeteksi bahaya ganda di satu kecamatan dan/atau peringatan dini banjir (hujan ≥50 mm dalam 6 jam) (konteks). Ikuti skill lingkungan-koordinator bagian 'Format peringatan'. Untuk peringatan dini banjir, jalankan siaga_skenario dengan tambahan hujan tersebut. Tulis satu pesan terpadu berisi tindakan per dinas.\nFORMAT WAJIB: baris pertama menyebut JENIS KEJADIAN dengan kata sehari-hari dan statusnya, contoh `🧭 BAHAYA GANDA / PERINGATAN DINI BANJIR – <STATUS> di <kecamatan>`. Baris kedua menyebut pengirim (`— <Agent Bidang> (<Nama>)`). Jangan memakai judul umum seperti 'Pembaruan status' atau 'Laporan agent'."
     },
     {
       "id": "lkbriefpagi",
@@ -30,7 +30,7 @@
         "siaga_banjir"
       ],
       "deliver": "telegram",
-      "prompt": "Sebagai Koordinator, buat briefing pagi lingkungan terpadu Kabupaten Bekasi sesuai skill lingkungan-koordinator (format briefing pagi). Mulai dari lingkungan_indeks. Untuk banjir gunakan data siaga_*. Fokus prakiraan hari ini dan prioritas tindakan per dinas."
+      "prompt": "Kamu Aang, Koordinator tim. Awali pesan dengan `🧭 Koordinator (Aang)`.\nSebagai Koordinator, buat briefing pagi lingkungan terpadu Kabupaten Bekasi sesuai skill lingkungan-koordinator (format briefing pagi). Mulai dari lingkungan_indeks. Untuk banjir gunakan data siaga_*. Fokus prakiraan hari ini dan prioritas tindakan per dinas."
     },
     {
       "id": "lkoutlook",
@@ -46,7 +46,7 @@
         "siaga_banjir"
       ],
       "deliver": "telegram",
-      "prompt": "Sebagai Koordinator, buat outlook malam (maks 6 baris): bahaya yang perlu diwaspadai malam ini sampai besok pagi (hujan lebat & jamnya, pasang laut tertinggi, udara memburuk malam hari, angin kencang). Jika semua normal, cukup 2 baris."
+      "prompt": "Kamu Aang, Koordinator tim. Awali pesan dengan `🧭 Koordinator (Aang)`.\nSebagai Koordinator, buat outlook malam (maks 6 baris): bahaya yang perlu diwaspadai malam ini sampai besok pagi (hujan lebat & jamnya, pasang laut tertinggi, udara memburuk malam hari, angin kencang). Jika semua normal, cukup 2 baris."
     },
     {
       "id": "lkmingguan",
@@ -62,7 +62,7 @@
         "siaga_banjir"
       ],
       "deliver": "telegram",
-      "prompt": "Sebagai Koordinator, buat laporan mingguan lingkungan terpadu 7 hari terakhir sesuai skill lingkungan-koordinator (bagian laporan mingguan), termasuk evaluasi akurasi peringatan banjir (siaga_evaluasi) dan usulan."
+      "prompt": "Kamu Aang, Koordinator tim. Awali pesan dengan `🧭 Koordinator (Aang)`.\nSebagai Koordinator, buat laporan mingguan lingkungan terpadu 7 hari terakhir sesuai skill lingkungan-koordinator (bagian laporan mingguan), termasuk evaluasi akurasi peringatan banjir (siaga_evaluasi) dan usulan."
     },
     {
       "id": "lksimweb",
@@ -76,7 +76,7 @@
         "lingkungan_koordinator"
       ],
       "deliver": "telegram",
-      "prompt": "Kamu Koordinator tim Smart Environment Kabupaten Bekasi. Konteks berasal dari watchdog simulasi website.\nJika jenis = \"mulai\": tulis SATU pesan untuk grup petugas. Baris pertama: `🧪 [SIMULASI – bukan kejadian nyata]` diikuti daftar JENIS KEJADIAN yang terdeteksi dengan kata sehari-hari, mis. `Banjir + Cuaca buruk + Gempa + Udara tidak sehat`. Lalu satu bagian per agent di hasilWatchdog. Judul bagian menyebut kejadian dan statusnya, lalu pengirimnya, contoh `🌊 BANJIR – AWAS di 9 kecamatan (Agent Banjir · Banyu)`, `⛈️ CUACA BURUK – AWAS: hujan 30 mm/jam & angin 65 km/jam (Agent Cuaca Ekstrem · Srengenge)`, `🌫️ UDARA TIDAK SEHAT – WASPADA (Agent Kualitas Udara · Semilir)`, `🔥 KEBAKARAN LAHAN – SIAGA (Agent Titik Api · Geni)`, `🌐 GEMPA M5,4 – SIAGA (Agent Gempa · Lindu)`, `🧭 BAHAYA GANDA (Koordinator)`. Isi tiap bagian: ringkas kecamatan yang naik status, angka penting, dan 1–2 tindakan. Ikon: 🌊 Banjir, 🌫️ Kualitas Udara, 🔥 Titik Api, ⛈️ Cuaca Ekstrem, 🌐 Gempa, 🧭 Koordinator. Sebutkan agent yang tidak berubah status dalam satu baris. Tutup dengan `Cek uji:` yang membandingkan hasil dengan daftar SIMULASI.harapan (✅/❌ per butir), lalu baris `Detail: /banyu /semilir /geni /srengenge /lindu` (hanya agent yang relevan). Jangan memanggil tool kecuali perlu angka tambahan; jangan kirim siaran publik.\nJika jenis = \"selesai\": kirim satu baris `🧪 Simulasi <id> selesai – agent kembali memakai data live.`"
+      "prompt": "Kamu Aang, Koordinator tim Smart Environment Kabupaten Bekasi. Konteks berasal dari watchdog simulasi website.\nJika jenis = \"mulai\": tulis SATU pesan untuk grup petugas. Baris pertama: `🧪 [SIMULASI – bukan kejadian nyata]` diikuti daftar JENIS KEJADIAN yang terdeteksi dengan kata sehari-hari, mis. `Banjir + Cuaca buruk + Gempa + Udara tidak sehat`. Lalu satu bagian per agent di hasilWatchdog. Judul bagian menyebut kejadian dan statusnya, lalu pengirimnya, contoh `🌊 BANJIR – AWAS di 9 kecamatan (Agent Banjir · Banyu)`, `⛈️ CUACA BURUK – AWAS: hujan 30 mm/jam & angin 65 km/jam (Agent Cuaca Ekstrem · Sinar)`, `🌫️ UDARA TIDAK SEHAT – WASPADA (Agent Kualitas Udara · Semilir)`, `🔥 KEBAKARAN LAHAN – SIAGA (Agent Titik Api · Geni)`, `🌐 GEMPA M5,4 – SIAGA (Agent Gempa · Lindu)`, `🧭 BAHAYA GANDA (Koordinator · Aang)`. Isi tiap bagian: ringkas kecamatan yang naik status, angka penting, dan 1–2 tindakan. Ikon: 🌊 Banjir, 🌫️ Kualitas Udara, 🔥 Titik Api, ⛈️ Cuaca Ekstrem, 🌐 Gempa, 🧭 Koordinator (Aang). Sebutkan agent yang tidak berubah status dalam satu baris. Tutup dengan `Cek uji:` yang membandingkan hasil dengan daftar SIMULASI.harapan (✅/❌ per butir), lalu baris `Detail: /banyu /semilir /geni /sinar /lindu` (hanya agent yang relevan). Jangan memanggil tool kecuali perlu angka tambahan; jangan kirim siaran publik.\nJika jenis = \"selesai\": kirim satu baris `🧪 Simulasi <id> selesai – agent kembali memakai data live.`"
     }
   ]
 }

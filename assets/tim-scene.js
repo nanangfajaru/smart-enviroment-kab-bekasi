@@ -9,17 +9,17 @@
   const SIM = qs.get("sim") ? `?sim=${encodeURIComponent(qs.get("sim"))}&simid=${encodeURIComponent(qs.get("simid") || Math.floor(Date.now() / 1000))}` : "";
 
   // Nama tampilan khusus dunia animasi.
-  const NAMA = { koordinator: "Aang", banyu: "Banyu", semilir: "Semilir", geni: "Geni", srengenge: "Srengenge", lindu: "Lindu" };
-  const PERAN = { koordinator: "Koordinator", banyu: "Agent Banjir", semilir: "Agent Kualitas Udara", geni: "Agent Titik Api", srengenge: "Agent Cuaca Ekstrem", lindu: "Agent Gempa" };
+  const NAMA = { koordinator: "Aang", banyu: "Banyu", semilir: "Semilir", geni: "Geni", sinar: "Sinar", lindu: "Lindu" };
+  const PERAN = { koordinator: "Koordinator", banyu: "Agent Banjir", semilir: "Agent Kualitas Udara", geni: "Agent Titik Api", sinar: "Agent Cuaca Ekstrem", lindu: "Agent Gempa" };
   // Posisi (% lebar, % tinggi dunia) dan arah bubble.
-  const POS = { banyu: [13, 72], geni: [26, 54], semilir: [40, 47], koordinator: [64, 75], lindu: [76, 58], srengenge: [91, 66] };
+  const POS = { banyu: [13, 72], geni: [26, 54], semilir: [40, 47], koordinator: [64, 75], lindu: [76, 58], sinar: [91, 66] };
   // Penampilan (orisinal): warna baju, celana, kulit, rambut, aksesori.
   const GAYA = {
     koordinator: { baju: "#1e3a8a", celana: "#1f2937", kulit: "#e0ac69", rambut: "#1f2937", aks: "headset" },
     banyu: { baju: "#2563eb", celana: "#1e3a8a", kulit: "#c68642", rambut: "#111827", aks: "jas-hujan" },
     semilir: { baju: "#14b8a6", celana: "#334155", kulit: "#f1c27d", rambut: "#4b2e1a", aks: "masker" },
     geni: { baju: "#ea580c", celana: "#7c2d12", kulit: "#d6a16b", rambut: "#111827", aks: "helm-damkar" },
-    srengenge: { baju: "#eab308", celana: "#3f3f46", kulit: "#e8b98a", rambut: "#3b2414", aks: "topi" },
+    sinar: { baju: "#eab308", celana: "#3f3f46", kulit: "#e8b98a", rambut: "#3b2414", aks: "topi" },
     lindu: { baju: "#65a30d", celana: "#44403c", kulit: "#b97a4f", rambut: "#111827", aks: "helm-proyek" },
   };
 
@@ -75,7 +75,7 @@
   }).join("");
 
   let D = {}, INFO = {}, BOT = null, BOTS = {}, PILIH = null;
-  const HAZ = { banyu: "banjir", semilir: "udara", geni: "api", srengenge: "cuaca", lindu: "gempa", koordinator: "terpadu" };
+  const HAZ = { banyu: "banjir", semilir: "udara", geni: "api", sinar: "cuaca", lindu: "gempa", koordinator: "terpadu" };
 
   async function ambil(path) {
     try { const r = await fetch(path, { cache: "no-store" }); const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j; }

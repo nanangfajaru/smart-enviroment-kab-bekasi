@@ -11,6 +11,8 @@ Hanya pustaka standar Python, sehingga bisa diimpor plugin maupun skrip watchdog
 from __future__ import annotations
 
 import json
+import sys
+import subprocess
 import os
 import re
 import sqlite3
@@ -288,7 +290,7 @@ TOOLSET_PERAN = {
     "banyu": set(),  # tool banjir ada di plugin siaga_banjir
     "semilir": {"lingkungan_udara"},
     "geni": {"lingkungan_titik_api"},
-    "srengenge": {"lingkungan_cuaca"},
+    "sinar": {"lingkungan_cuaca"},
     "lindu": {"lingkungan_gempa"},
 }
 
@@ -419,6 +421,37 @@ def gerbang(wake: bool, konteks: dict | None = None, alasan: str | None = None) 
     return json.dumps(out, ensure_ascii=False)
 
 
+# --------------------------------------------------------------------------- rapat agent (dipimpin Aang)
+BAHAYA_AGEN = {"banjir": "banyu", "udara": "semilir", "titikApi": "geni", "cuacaEkstrem": "sinar", "gempa": "lindu"}
+
+
+def mulai_rapat(topik: str, peserta: list[str] | None = None, sumber: str = "manual", jeda_menit: int = 0) -> bool:
+    """Jalankan scripts/rapat.py di latar (tidak menunggu). jeda_menit: cegah rapat otomatis berulang untuk topik sama."""
+    if sumber != "manual" and os.environ.get("RAPAT_OTOMATIS", "1") == "0":
+        return False
+    skrip = profil_home() / "scripts" / "rapat.py"
+    if not skrip.exists():
+        return False
+    if jeda_menit:
+        cat = sim_path().with_name("rapat_terakhir.json")
+        try:
+            riw = json.loads(cat.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            riw = {}
+        kunci = f"{sumber}:{topik}"
+        if time.time() - riw.get(kunci, 0) < jeda_menit * 60:
+            return False
+        riw[kunci] = time.time()
+        cat.parent.mkdir(parents=True, exist_ok=True)
+        cat.write_text(json.dumps(riw), encoding="utf-8")
+    cmd = [sys.executable, str(skrip), "--topik", topik, "--sumber", sumber] + (["--peserta", ",".join(peserta)] if peserta else [])
+    if os.environ.get("RAPAT_SINKRON") == "1":  # untuk uji
+        subprocess.run(cmd, env=os.environ, timeout=600)
+    else:
+        subprocess.Popen(cmd, env=os.environ, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    return True
+
+
 def watchdog(modul: str) -> str:
     """Satu tick watchdog → baris JSON gerbang Hermes. Nol token bila tidak ada perubahan."""
     if modul == "gempa":
@@ -441,6 +474,14 @@ def watchdog(modul: str) -> str:
         u1, u2 = deteksi_perubahan("multi", multi), deteksi_perubahan("dini-banjir", dini)
         if not (u1["eskalasi"] or u2["eskalasi"]):
             return gerbang(False)
+        if u1["eskalasi"] and not u2["eskalasi"]:
+            # Bahaya ganda → Aang memimpin rapat dengan agent terkait (menggantikan pesan watchdog biasa).
+            nama = {e["kecamatan"] for e in u1["eskalasi"]}
+            terlibat = [k for k in kec if k["nama"] in nama]
+            peserta = sorted({BAHAYA_AGEN[b] for k in terlibat for b, st in k["bahaya"].items() if rank(st) and b in BAHAYA_AGEN and b != "gempa"})
+            topik = "bahaya ganda di " + ", ".join(k["nama"] for k in terlibat[:4]) + (f" +{len(terlibat) - 4}" if len(terlibat) > 4 else "")
+            if peserta and mulai_rapat(topik, peserta, "ganda", jeda_menit=60):
+                return gerbang(False, alasan="rapat bahaya ganda dimulai")
         return gerbang(True, {"modul": "koordinator", "statusKabupaten": ix.get("statusKabupaten"), "bahayaGanda": u1["eskalasi"],
                               "peringatanDiniBanjir": u2["eskalasi"], "top5": ix.get("top5", [])})
 

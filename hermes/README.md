@@ -8,11 +8,11 @@ Tim AI Agent berbasis [Hermes Agent](https://hermes-agent.nousresearch.com) (Nou
 
 | Agent | Perintah Telegram | Toolset | Skill | Watchdog (cron) | Endpoint yang dibaca |
 |---|---|---|---|---|---|
-| **Koordinator** (wajah di Telegram) | `/koordinator` atau chat biasa | `lingkungan_koordinator` | `lingkungan-koordinator` | tiap 30 menit: bahaya ganda & peringatan dini banjir | `/api/indeks` |
+| **Koordinator (Aang)** (wajah di Telegram) | `/aang` atau chat biasa | `lingkungan_koordinator` | `lingkungan-koordinator` | tiap 30 menit: bahaya ganda & peringatan dini banjir | `/api/indeks` |
 | Agent Banjir (**Banyu**) | `/banyu` (Agent Banjir) | `siaga_banjir` | `siaga-banjir-operasi` | tiap 15 menit | `/api/cuaca`, `/api/sungai`, `/api/laut`, ... |
 | Agent Kualitas Udara (**Semilir**) | `/semilir` (Agent Kualitas Udara) | `lingkungan_udara` | `agent-udara` | tiap 1 jam | `/api/udara` |
 | Agent Titik Api (**Geni**) | `/geni` (Agent Titik Api) | `lingkungan_titik_api` | `agent-titik-api` | tiap 30 menit | `/api/titik-api` |
-| Agent Cuaca Ekstrem (**Srengenge**) | `/srengenge` (Agent Cuaca Ekstrem) | `lingkungan_cuaca` | `agent-cuaca-ekstrem` | tiap 30 menit | `/api/cuaca-ekstrem` |
+| Agent Cuaca Ekstrem (**Sinar**) | `/sinar` (Agent Cuaca Ekstrem) | `lingkungan_cuaca` | `agent-cuaca-ekstrem` | tiap 30 menit | `/api/cuaca-ekstrem` |
 | Agent Gempa (**Lindu**) | `/lindu` (Agent Gempa) | `lingkungan_gempa` | `agent-gempa` | tiap 5 menit | `/api/gempa` |
 
 Bicara langsung dengan satu agent: `/semilir kualitas udara Cibitung besok?` → dijawab "🌫️ Agent Kualitas Udara (Semilir): …". Tanpa pertanyaan (`/lindu`) agent memberi ringkasan statusnya. Chat biasa dijawab Koordinator.
@@ -81,6 +81,14 @@ Pembaruan: `git pull` lalu `hermes profile install ./smart-enviroment-kab-bekasi
 | `SIAGA_ALARM_MIN`, `LINGKUNGAN_MIN_UDARA`, `LINGKUNGAN_MIN_TITIK_API`, `LINGKUNGAN_MIN_CUACA_EKSTREM` | Status minimum pemicu peringatan tiap agent (`waspada`/`siaga`/`awas`) |
 
 Token **WAQI** dan **FIRMS** tidak diisi di sini, tetapi di **Vercel** (lihat README utama).
+
+## Rapat agent (dipimpin Aang)
+
+Telegram tidak meneruskan pesan bot ke bot lain, jadi giliran bicara diatur `scripts/rapat.py`: Aang (Koordinator) membuka dan bertanya, tiap agent menjawab dari **bot dan model profilnya sendiri** (`hermes -p smartenv-<agent> -z …`), lalu Aang menutup dengan kesimpulan dan 3 tindakan per dinas. Maksimal 10 pesan.
+
+- Manual: `/rapat banjir Pebayuran` di bot Aang.
+- Otomatis: saat **bahaya ganda** (jeda 60 menit per topik) dan saat **simulasi dari website** (menggantikan pesan ringkasan; diakhiri Cek uji).
+- Agent yang belum punya profil/bot dijawab Aang atas namanya. Matikan rapat otomatis dengan `RAPAT_OTOMATIS=0` di `.env`.
 
 ## Menguji pemicu agent dengan simulasi
 

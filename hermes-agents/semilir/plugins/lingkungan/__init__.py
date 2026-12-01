@@ -85,6 +85,16 @@ def _cmd_simulasi(raw_args: str) -> str:
             + "\n\nAlarm simulasi terpisah dari alarm nyata dan riwayat tidak dicatat. Hentikan: /simulasi stop")
 
 
+def _cmd_rapat(raw_args: str) -> str:
+    topik = (raw_args or "").strip()
+    if not topik:
+        return ("Pakai: /rapat <topik>, mis. /rapat banjir Pebayuran atau /rapat kondisi hari ini.\n"
+                "Aang memimpin diskusi singkat dengan agent terkait di grup petugas (maks 10 pesan).")
+    if not core.mulai_rapat(topik, None, "manual"):
+        return "Rapat tidak bisa dimulai (skrip rapat tidak ditemukan)."
+    return f"🧭 Rapat dimulai: {topik}. Aang memanggil agent terkait di grup petugas; pesan muncul bertahap dalam 1–3 menit."
+
+
 def register(ctx):
     boleh = core.TOOLSET_PERAN[core.peran()]  # profil agent terpisah hanya memegang tool bidangnya
     for toolset, name, handler, desc, props, req in tools.TOOLS:
@@ -95,5 +105,7 @@ def register(ctx):
     if core.peran() == "koordinator" and ctx.get_config("inject_status", default=True):
         ctx.register_hook("pre_llm_call", _on_pre_llm_call)
     ctx.register_command("lingkungan", handler=_cmd, description="Indeks lingkungan terpadu Kab. Bekasi (tanpa AI)", args_hint="[kecamatan]")
+    if core.peran() == "koordinator":
+        ctx.register_command("rapat", handler=_cmd_rapat, description="Aang memimpin rapat agent di grup petugas", args_hint="<topik>")
     ctx.register_command("simulasi", handler=_cmd_simulasi, description="Mode uji pemicu agent dengan skenario bahaya buatan",
                          args_hint="[daftar | <skenario> [menit] | stop]")

@@ -23,7 +23,7 @@ Semua API luar diambil **di server Vercel**. Dashboard dan agent hanya membaca e
 
 ## Agent dengan bot Telegram sendiri
 
-Setiap agent spesialis (Banyu, Semilir, Geni, Srengenge, Lindu) bisa dipasang sebagai profil Hermes terpisah dengan bot Telegram dan model sendiri. Lihat [`hermes-agents/README.md`](hermes-agents/README.md).
+Setiap agent spesialis (Banyu, Semilir, Geni, Sinar, Lindu) bisa dipasang sebagai profil Hermes terpisah dengan bot Telegram dan model sendiri. Lihat [`hermes-agents/README.md`](hermes-agents/README.md).
 
 ## Sumber data
 

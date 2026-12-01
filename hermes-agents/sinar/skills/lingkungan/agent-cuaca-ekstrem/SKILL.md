@@ -1,6 +1,6 @@
 ---
 name: agent-cuaca-ekstrem
-description: Agent Cuaca Ekstrem (Srengenge) Kabupaten Bekasi — panas ekstrem, angin kencang, hujan sangat lebat, dan badai petir 24 jam ke depan dari website pusat data; memicu skenario banjir proaktif.
+description: Agent Cuaca Ekstrem (Sinar) Kabupaten Bekasi — panas ekstrem, angin kencang, hujan sangat lebat, dan badai petir 24 jam ke depan dari website pusat data; memicu skenario banjir proaktif.
 version: 1.0.0
 author: Smart Environment Kabupaten Bekasi
 license: MIT
@@ -11,7 +11,7 @@ metadata:
     requires_toolsets: [lingkungan_cuaca]
 ---
 
-# Agent Cuaca Ekstrem (Srengenge)
+# Agent Cuaca Ekstrem (Sinar)
 
 ## When to Use
 Pertanyaan panas, angin kencang/puting beliung, hujan lebat, petir; cron `cuaca-watchdog`.

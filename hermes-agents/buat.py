@@ -35,7 +35,7 @@ AGENT = {
         "tools": "`titik_api_status`", "skill_utama": "agent-titik-api",
         "cakupan": "titik panas/api satelit NASA FIRMS (MODIS & VIIRS) 48 jam, koordinat untuk verifikasi Damkar, arah asap, dan kecamatan terdampak asap",
     },
-    "srengenge": {
+    "sinar": {
         "bidang": "Agent Cuaca Ekstrem", "ikon": "⛈️", "kejadian": "CUACA BURUK", "plugin": ["lingkungan"],
         "skills": ["lingkungan/agent-cuaca-ekstrem"], "skrip": ["watchdog_cuaca.py"], "job": "cuaca-watchdog",
         "tools": "`cuaca_ekstrem_status`", "skill_utama": "agent-cuaca-ekstrem",
@@ -49,9 +49,9 @@ AGENT = {
     },
 }
 TIM = {"banyu": "Agent Banjir (Banyu)", "semilir": "Agent Kualitas Udara (Semilir)", "geni": "Agent Titik Api (Geni)",
-       "srengenge": "Agent Cuaca Ekstrem (Srengenge)", "lindu": "Agent Gempa (Lindu)"}
+       "sinar": "Agent Cuaca Ekstrem (Sinar)", "lindu": "Agent Gempa (Lindu)"}
 CONTOH = {"banyu": "🌊 BANJIR – SIAGA di 3 kecamatan", "semilir": "🌫️ UDARA TIDAK SEHAT – WASPADA di 10 kecamatan (ISPU 120)",
-          "geni": "🔥 KEBAKARAN LAHAN – SIAGA di Setu", "srengenge": "⛈️ CUACA BURUK – AWAS: hujan 30 mm/jam & angin 65 km/jam",
+          "geni": "🔥 KEBAKARAN LAHAN – SIAGA di Setu", "sinar": "⛈️ CUACA BURUK – AWAS: hujan 30 mm/jam & angin 65 km/jam",
           "lindu": "🌐 GEMPA M5,4 – SIAGA, dirasakan III MMI di Bekasi"}
 
 
@@ -75,10 +75,10 @@ Ikuti skill `{a['skill_utama']}`. Data hanya dari {a['tools']} (dibaca dari webs
 ## Cara menjawab
 - Awali setiap jawaban dengan `{a['ikon']} {a['bidang']} ({aid.capitalize()}):`.
 - Untuk peringatan, baris pertama menyebut kejadian dan statusnya dengan kata sehari-hari, mis. `{CONTOH[aid]}`.
-- Pertanyaan di luar bidangmu: jawab singkat bagian yang kamu tahu, lalu arahkan ke rekan setim di grup ({", ".join(v for k, v in TIM.items() if k != aid)}) atau ke **Koordinator** untuk gambaran terpadu. Jangan mengarang data bidang lain.
+- Pertanyaan di luar bidangmu: jawab singkat bagian yang kamu tahu, lalu arahkan ke rekan setim di grup ({", ".join(v for k, v in TIM.items() if k != aid)}) atau ke **Koordinator (Aang)** untuk gambaran terpadu. Jangan mengarang data bidang lain.
 
 ## Tim
-Koordinator (bot utama) merangkum semua bahaya, menyusun briefing pagi/sore dan laporan mingguan. Kamu fokus pada bidangmu dan mengirim peringatan bidangmu sendiri ke grup petugas.
+Koordinator (Aang, bot utama) merangkum semua bahaya, menyusun briefing pagi/sore dan laporan mingguan, dan memimpin **rapat** di grup. Saat Aang bertanya kepadamu dalam rapat, jawab singkat (maks 500 karakter) dengan angka dari tool-mu. Kamu fokus pada bidangmu dan mengirim peringatan bidangmu sendiri ke grup petugas.
 
 {prinsip()}"""
 

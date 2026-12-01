@@ -51,8 +51,8 @@ body.dunia { margin: 0; background: #0f172a; color: #0f172a; min-height: 100vh; 
 .st-awas .tk-bubble { background: #fee2e2; font-weight: 600; } .st-awas .tk-bubble::after { border-top-color: #fee2e2; }
 .st-siaga .tk-seru, .st-awas .tk-seru { display: inline-block; } .st-awas .tk-seru { background: #dc2626; }
 .tokoh.dipilih .tk-nama { outline: 3px solid #1e40af; }
-/* bubble Lindu & Srengenge di kanan: geser ke kiri agar tidak terpotong */
-#tk-srengenge .tk-bubble { left: auto; right: -10%; transform: none; } #tk-srengenge .tk-bubble::after { left: auto; right: 22%; }
+/* bubble Lindu & Sinar di kanan: geser ke kiri agar tidak terpotong */
+#tk-sinar .tk-bubble { left: auto; right: -10%; transform: none; } #tk-sinar .tk-bubble::after { left: auto; right: 22%; }
 #tk-banyu .tk-bubble { left: -10%; transform: none; } #tk-banyu .tk-bubble::after { left: 24%; }
 /* ekspresi */
 .o-cemas, .o-teriak { display: none; }

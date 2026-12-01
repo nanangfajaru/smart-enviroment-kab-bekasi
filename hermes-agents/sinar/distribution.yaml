@@ -1,6 +1,6 @@
-name: smartenv-srengenge
+name: smartenv-sinar
 version: 1.0.0
-description: 'Agent Cuaca Ekstrem (Srengenge) – Smart Environment Kabupaten Bekasi: bot Telegram dan model sendiri, data dari website pusat data.'
+description: 'Agent Cuaca Ekstrem (Sinar) – Smart Environment Kabupaten Bekasi: bot Telegram dan model sendiri, data dari website pusat data.'
 author: Smart Environment Kabupaten Bekasi
 license: MIT
 env_requires:
@@ -9,7 +9,7 @@ env_requires:
   required: false
   default: https://smart-enviroment-kab-bekasi.vercel.app
 - name: TELEGRAM_BOT_TOKEN
-  description: Token bot Telegram KHUSUS Agent Cuaca Ekstrem (Srengenge) dari @BotFather
+  description: Token bot Telegram KHUSUS Agent Cuaca Ekstrem (Sinar) dari @BotFather
   required: false
 - name: TELEGRAM_ALLOWED_USERS
   description: ID Telegram yang boleh chat dengan bot ini, pisahkan koma

@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""Rapat agent di grup Telegram – dipimpin Koordinator (Aang).
+
+Telegram tidak meneruskan pesan bot ke bot lain, jadi giliran bicara diatur skrip ini:
+setiap giliran dijawab oleh profil Hermes agent itu sendiri (`hermes -p <profil> -z <prompt>`, model & tool masing-masing)
+lalu dikirim ke grup lewat bot agent itu (token dari .env profilnya). Bila profil/bot agent belum dipasang,
+Koordinator menjawab atas nama agent tersebut dan mengirim lewat botnya sendiri (diberi label).
+
+    python3 rapat.py --topik "banjir Pebayuran" [--peserta banyu,sinar] [--sumber manual|ganda|simulasi] [--maks 10]
+"""
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+HOME = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(HOME / "plugins" / "lingkungan"))
+import core  # noqa: E402
+
+AGEN = {
+    "banyu": ("🌊", "Agent Banjir", "Banyu", "banjir, genangan, rob, debit sungai"),
+    "semilir": ("🌫️", "Agent Kualitas Udara", "Semilir", "kualitas udara, ISPU, asap"),
+    "geni": ("🔥", "Agent Titik Api", "Geni", "titik api, kebakaran lahan, arah asap"),
+    "sinar": ("⛈️", "Agent Cuaca Ekstrem", "Sinar", "hujan lebat, angin kencang, panas ekstrem, petir"),
+    "lindu": ("🌐", "Agent Gempa", "Lindu", "gempa BMKG"),
+}
+KATA = {
+    "banyu": ["banjir", "genangan", "rob", "sungai", "kali", "pasang", "luapan"],
+    "semilir": ["udara", "ispu", "asap", "polusi", "masker", "pm2", "pm10"],
+    "geni": ["api", "kebakaran", "hotspot", "titik panas", "bakar"],
+    "sinar": ["cuaca", "hujan", "angin", "panas", "petir", "badai", "suhu"],
+    "lindu": ["gempa", "guncangan", "lindu", "tsunami"],
+}
+BAHAYA_KE_AGEN = {"banjir": "banyu", "udara": "semilir", "titikApi": "geni", "cuacaEkstrem": "sinar", "gempa": "lindu"}
+AANG = ("🧭", "Koordinator", "Aang")
+HERMES = os.environ.get("HERMES_BIN", "hermes")
+TG = os.environ.get("TELEGRAM_API_BASE", "https://api.telegram.org").rstrip("/")
+
+
+def baca_env(path: Path) -> dict:
+    out = {}
+    try:
+        for baris in path.read_text(encoding="utf-8").splitlines():
+            if "=" in baris and not baris.lstrip().startswith("#"):
+                k, v = baris.split("=", 1)
+                out[k.strip()] = v.strip().strip('"').strip("'")
+    except OSError:
+        pass
+    return out
+
+
+PROFIL_KOOR = HOME.name
+DIR_PROFIL = HOME.parent
+ENV_KOOR = {**baca_env(HOME / ".env"), **{k: v for k, v in os.environ.items() if k.startswith("TELEGRAM_")}}
+
+
+def profil_agen(aid: str) -> tuple[str, dict] | None:
+    p = DIR_PROFIL / f"smartenv-{aid}"
+    if (p / "peran.txt").exists():
+        env = baca_env(p / ".env")
+        if env.get("TELEGRAM_BOT_TOKEN"):
+            return p.name, env
+    return None
+
+
+def tanya(profil: str, prompt: str) -> str:
+    try:
+        o = subprocess.run([HERMES, "-p", profil, "-z", prompt], capture_output=True, text=True, timeout=240)
+        teks = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", o.stdout).strip()
+        return teks or f"(tidak ada jawaban; kode {o.returncode})"
+    except Exception as e:  # noqa: BLE001
+        return f"(gagal menjawab: {str(e)[:120]})"
+
+
+def kirim(token: str, chat: str, teks: str) -> bool:
+    data = urllib.parse.urlencode({"chat_id": chat, "text": teks[:4000], "disable_web_page_preview": "true"}).encode()
+    try:
+        with urllib.request.urlopen(urllib.request.Request(f"{TG}/bot{token}/sendMessage", data=data), timeout=20) as r:
+            return json.loads(r.read().decode()).get("ok", False)
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def pilih_peserta(topik: str, ix: dict) -> list[str]:
+    t = topik.lower()
+    dari_kata = [a for a, ks in KATA.items() if any(k in t for k in ks)]
+    if dari_kata:
+        return dari_kata
+    rek = ix.get("rekapPerBahaya") or {}
+    aktif = sorted(((r.get("awas", 0) * 100 + r.get("siaga", 0) * 10 + r.get("waspada", 0), b) for b, r in rek.items()), reverse=True)
+    pilih = [BAHAYA_KE_AGEN[b] for skor, b in aktif if skor > 0 and b in BAHAYA_KE_AGEN]
+    return pilih or ["banyu", "sinar"]
+
+
+def kunci_path() -> Path:
+    return core.sim_path().with_name("rapat.lock")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--topik", required=True)
+    ap.add_argument("--peserta", default="")
+    ap.add_argument("--sumber", default="manual")
+    ap.add_argument("--maks", type=int, default=int(os.environ.get("RAPAT_MAKS_PESAN", "10")))
+    a = ap.parse_args()
+
+    kp = kunci_path()
+    kp.parent.mkdir(parents=True, exist_ok=True)
+    if kp.exists() and time.time() - kp.stat().st_mtime < 900:
+        print(json.dumps({"ok": False, "alasan": "rapat lain masih berlangsung"}))
+        return
+    kp.write_text(str(os.getpid()))
+    try:
+        jalan(a)
+    finally:
+        kp.unlink(missing_ok=True)
+
+
+def jalan(a) -> None:
+    chat = ENV_KOOR.get("TELEGRAM_HOME_CHANNEL")
+    tok_koor = ENV_KOOR.get("TELEGRAM_BOT_TOKEN")
+    if not (chat and tok_koor):
+        print(json.dumps({"ok": False, "alasan": "TELEGRAM_HOME_CHANNEL / TELEGRAM_BOT_TOKEN Koordinator belum diisi"}))
+        return
+    ix = core.ambil("indeks", ttl=60)
+    sim = core.sim_aktif()
+    peserta = [p for p in (a.peserta.split(",") if a.peserta else pilih_peserta(a.topik, ix)) if p in AGEN]
+    k = max(1, min(len(peserta), (max(a.maks, 3) - 1) // 2))
+    peserta = peserta[:k]
+    label_sim = "🧪 [SIMULASI – bukan kejadian nyata] " if sim else ""
+    konteks_sim = (f"MODE SIMULASI AKTIF: skenario '{sim.get('nama')}'. Data adalah skenario uji, bukan kejadian nyata. "
+                   f"Harapan uji: {'; '.join(sim.get('harapan') or [])}. ") if sim else ""
+    nama = lambda aid: f"{AGEN[aid][1]} ({AGEN[aid][2]})"  # noqa: E731
+    transkrip: list[str] = []
+    terkirim = []
+
+    def ucap(aid: str | None, prompt: str):
+        if aid is None:
+            ikon, bidang, nm = AANG
+            teks = tanya(PROFIL_KOOR, prompt)
+            tok = tok_koor
+            kepala = f"{ikon} {bidang} ({nm}):"
+        else:
+            ikon, bidang, nm, _ = AGEN[aid]
+            pa = profil_agen(aid)
+            if pa:
+                teks, tok = tanya(pa[0], prompt), pa[1]["TELEGRAM_BOT_TOKEN"]
+            else:  # agent belum punya bot: Koordinator menjawab atas nama agent
+                teks, tok = tanya(PROFIL_KOOR, f"Jawab SEBAGAI {bidang} ({nm}) memakai tool bidang itu. " + prompt), tok_koor
+            kepala = f"{ikon} {bidang} ({nm}):"
+        isi = re.sub(r"^\s*(\[SIMULASI[^\]]*\]\s*)?" + re.escape(kepala) + r"\s*", "", teks).strip()
+        pesan = f"{label_sim}{kepala}\n{isi}"
+        ok = kirim(tok, chat, pesan)
+        transkrip.append(f"{kepala} {isi}")
+        terkirim.append({"oleh": aid or "aang", "ok": ok, "panjang": len(pesan)})
+
+    dasar = (f"Rapat singkat tim AI Agent Smart Environment Kabupaten Bekasi di grup Telegram petugas. Topik: {a.topik}. {konteks_sim}"
+             f"Peserta: {', '.join(nama(p) for p in peserta)}. Data hanya dari tool/website pusat data.")
+    ucap(None, f"{dasar}\nKamu Aang (Koordinator) memimpin. Tulis pembuka 1–2 kalimat lalu ajukan SATU pertanyaan spesifik kepada {nama(peserta[0])}. "
+               "Maksimal 400 karakter, tanpa salam panjang, tanpa daftar.")
+    for i, p in enumerate(peserta):
+        ucap(p, f"{dasar}\nTranskrip sejauh ini:\n" + "\n".join(transkrip[-6:]) +
+             f"\nKamu {nama(p)} ({AGEN[p][3]}). Jawab pertanyaan terakhir Aang untukmu dengan angka dari tool-mu, ringkas (maks 500 karakter). "
+             "Sebut kecamatan dan status bila relevan.")
+        if i + 1 < len(peserta):
+            ucap(None, f"{dasar}\nTranskrip:\n" + "\n".join(transkrip[-6:]) +
+                 f"\nKamu Aang. Tanggapi singkat jawaban {nama(p)} (1 kalimat), lalu ajukan SATU pertanyaan kepada {nama(peserta[i + 1])} "
+                 "yang mengaitkan bidangnya dengan temuan sebelumnya. Maksimal 400 karakter.")
+    ucap(None, f"{dasar}\nTranskrip lengkap:\n" + "\n".join(transkrip) +
+         "\nKamu Aang. Tutup rapat: kesimpulan 1–2 kalimat, lalu 3 tindakan prioritas dengan dinas penanggung jawab (BPBD, DLH, Dinkes, Damkar, Dishub, Camat). "
+         + ("Tambahkan satu baris 'Cek uji:' yang membandingkan hasil rapat dengan harapan uji. " if sim else "")
+         + "Maksimal 700 karakter. Jangan kirim siaran publik.")
+    print(json.dumps({"ok": True, "topik": a.topik, "sumber": a.sumber, "peserta": peserta, "pesan": terkirim}, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

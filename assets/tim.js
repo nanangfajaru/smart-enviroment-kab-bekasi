@@ -8,7 +8,7 @@
   const terburuk = (arr) => arr.reduce((a, s) => (RANK[s] > RANK[a] ? s : a), "normal");
 
   const AGEN = [
-    { id: "koordinator", nama: "Koordinator", bidang: "Koordinator", cmd: "/koordinator", ikon: "🧭", kejadian: "STATUS TERPADU",
+    { id: "koordinator", nama: "Aang", bidang: "Koordinator", cmd: "/aang", ikon: "🧭", kejadian: "STATUS TERPADU",
       tanya: ["kondisi lingkungan Bekasi sekarang?", "kecamatan mana yang paling perlu perhatian?", "buatkan briefing singkat untuk camat"] },
     { id: "banyu", nama: "Banyu", bidang: "Agent Banjir", cmd: "/banyu", ikon: "🌊", key: "banjir", kejadian: "BANJIR",
       tanya: ["kecamatan mana yang paling berisiko banjir?", "bagaimana kalau hujan bertambah 100 mm?", "kapan pasang laut tertinggi?"] },
@@ -16,7 +16,7 @@
       tanya: ["aman olahraga pagi besok di Cikarang?", "kecamatan dengan ISPU tertinggi?", "siapa saja yang perlu pakai masker?"] },
     { id: "geni", nama: "Geni", bidang: "Agent Titik Api", cmd: "/geni", ikon: "🔥", key: "titikApi", kejadian: "KEBAKARAN LAHAN",
       tanya: ["ada titik api hari ini?", "ke mana arah asapnya?", "koordinat titik api untuk Damkar?"] },
-    { id: "srengenge", nama: "Srengenge", bidang: "Agent Cuaca Ekstrem", cmd: "/srengenge", ikon: "⛈️", key: "cuacaEkstrem", kejadian: "CUACA BURUK",
+    { id: "sinar", nama: "Sinar", bidang: "Agent Cuaca Ekstrem", cmd: "/sinar", ikon: "⛈️", key: "cuacaEkstrem", kejadian: "CUACA BURUK",
       tanya: ["kapan hujan lebat hari ini?", "ada angin kencang atau petir?", "seberapa panas siang ini?"] },
     { id: "lindu", nama: "Lindu", bidang: "Agent Gempa", cmd: "/lindu", ikon: "🌐", key: "gempa", kejadian: "GEMPA",
       tanya: ["gempa terbaru apa?", "apakah terasa di Bekasi?", "apa yang harus dicek setelah gempa?"] },

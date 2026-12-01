@@ -22,15 +22,15 @@ WATCHDOG = {  # skrip → nama agent untuk pesan gabungan
     "watchdog_siaga.py": "Agent Banjir (Banyu)",
     "watchdog_udara.py": "Agent Kualitas Udara (Semilir)",
     "watchdog_titik_api.py": "Agent Titik Api (Geni)",
-    "watchdog_cuaca.py": "Agent Cuaca Ekstrem (Srengenge)",
+    "watchdog_cuaca.py": "Agent Cuaca Ekstrem (Sinar)",
     "watchdog_gempa.py": "Agent Gempa (Lindu)",
-    "watchdog_koordinator.py": "Koordinator",
+    "watchdog_koordinator.py": "Koordinator (Aang)",
 }
 
 
 # Profil agent terpisah hanya menjalankan watchdog bidangnya; Koordinator menjalankan semua untuk ringkasan.
 SKRIP_PERAN = {"banyu": "watchdog_siaga.py", "semilir": "watchdog_udara.py", "geni": "watchdog_titik_api.py",
-               "srengenge": "watchdog_cuaca.py", "lindu": "watchdog_gempa.py"}
+               "sinar": "watchdog_cuaca.py", "lindu": "watchdog_gempa.py"}
 if core.peran() in SKRIP_PERAN:
     WATCHDOG = {SKRIP_PERAN[core.peran()]: WATCHDOG[SKRIP_PERAN[core.peran()]]}
 
@@ -69,6 +69,14 @@ def main() -> None:
                 ctx = dict(g.get("context") or {})
                 ctx.pop("SIMULASI", None)
                 hasil[nama] = ctx
+        if core.peran() == "koordinator":
+            # Aang memimpin rapat dengan agent yang terdampak skenario (menggantikan pesan ringkasan tunggal).
+            kode = {"Agent Banjir (Banyu)": "banyu", "Agent Kualitas Udara (Semilir)": "semilir", "Agent Titik Api (Geni)": "geni",
+                    "Agent Cuaca Ekstrem (Sinar)": "sinar", "Agent Gempa (Lindu)": "lindu"}
+            peserta = [kode[n] for n in hasil if n in kode]
+            if peserta and core.mulai_rapat(f"simulasi {st.get('nama') or st['id']}", peserta, "simulasi"):
+                print(json.dumps({"wakeAgent": False, "reason": "rapat simulasi dimulai", "peserta": peserta}))
+                return
         if core.peran() != "koordinator" and not hasil:  # agent terpisah: diam bila bidangnya tidak berubah
             print(json.dumps({"wakeAgent": False, "reason": "bidang ini tidak terdampak skenario"}))
             return

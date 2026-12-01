@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Pasang profil Hermes untuk satu agent spesialis (bot Telegram & model sendiri).
-#   bash hermes-agents/siapkan.sh banyu|semilir|geni|srengenge|lindu
+#   bash hermes-agents/siapkan.sh banyu|semilir|geni|sinar|lindu
 # Langkah: install profil → salin setelan bersama dari profil Koordinator → minta token bot agent (tidak ditampilkan) → aktifkan plugin.
 set -euo pipefail
 A="${1:-}"
-case "$A" in banyu|semilir|geni|srengenge|lindu) ;; *) echo "Pakai: bash hermes-agents/siapkan.sh <banyu|semilir|geni|srengenge|lindu>"; exit 1;; esac
+case "$A" in banyu|semilir|geni|sinar|lindu) ;; *) echo "Pakai: bash hermes-agents/siapkan.sh <banyu|semilir|geni|sinar|lindu>"; exit 1;; esac
 SINI="$(cd "$(dirname "$0")" && pwd)"
 P="smartenv-$A"
 KOOR="$HOME/.hermes/profiles/smart-environment-bekasi/.env"

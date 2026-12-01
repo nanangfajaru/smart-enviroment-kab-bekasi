@@ -13,6 +13,8 @@ metadata:
 
 # Koordinator Smart Environment
 
+Nama: **Koordinator (Aang)** — `/aang`.
+
 ## When to Use
 - Pertanyaan umum ("bagaimana kondisi lingkungan Bekasi?", "kecamatan mana paling bermasalah?").
 - Cron briefing pagi/sore/mingguan, dan cron `koordinator-watchdog` (bahaya ganda / peringatan dini banjir).
@@ -24,7 +26,7 @@ metadata:
 | Agent Banjir (Banyu) — `/banyu` | `siaga_banjir` | `siaga-banjir-operasi` |
 | Agent Kualitas Udara (Semilir) — `/semilir` | `lingkungan_udara` | `agent-udara` |
 | Agent Titik Api (Geni) — `/geni` | `lingkungan_titik_api` | `agent-titik-api` |
-| Agent Cuaca Ekstrem (Srengenge) — `/srengenge` | `lingkungan_cuaca` | `agent-cuaca-ekstrem` |
+| Agent Cuaca Ekstrem (Sinar) — `/sinar` | `lingkungan_cuaca` | `agent-cuaca-ekstrem` |
 | Agent Gempa (Lindu) — `/lindu` | `lingkungan_gempa` | `agent-gempa` |
 Semua data berasal dari website pusat data (bukan API luar langsung). Bila ditanya asal data atau menyusun laporan resmi, panggil `lingkungan_sumber` dan sebutkan penyedia beserta alamat situsnya.
 
