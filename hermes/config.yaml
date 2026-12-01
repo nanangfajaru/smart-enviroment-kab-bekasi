@@ -41,3 +41,12 @@ terminal:
     - LINGKUNGAN_MIN_CUACA_EKSTREM
     - RAPAT_OTOMATIS
     - RAPAT_MAKS_PESAN
+
+# Grup Telegram: jawab hanya bila dipanggil (nama disebut, @mention, atau dibalas).
+# Untuk profil yang sudah terpasang jalankan: python3 hermes-agents/atur_grup.py
+telegram:
+  require_mention: true
+  exclusive_bot_mentions: true
+  mention_patterns:
+    - '(?i)\b(aang|koordinator)\b'
+    - '(?i)^\s*/(rapat|simulasi|lingkungan|siaga|aang|banyu|semilir|geni|sinar|lindu)\b'

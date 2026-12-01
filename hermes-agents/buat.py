@@ -83,7 +83,7 @@ Koordinator (Aang, bot utama) merangkum semua bahaya, menyusun briefing pagi/sor
 {prinsip()}"""
 
 
-def config(a: dict) -> str:
+def config(aid: str, a: dict) -> str:
     plug = "\n".join(f"    - {p}" for p in a["plugin"])
     return f"""# Profil Hermes: {a['bidang']} – Smart Environment Kabupaten Bekasi (bot Telegram & model sendiri)
 # Model BEBAS: jalankan `<alias> model`. Model tidak diatur di sini supaya pilihan Anda tidak tertimpa saat update.
@@ -108,6 +108,13 @@ terminal:
     - LINGKUNGAN_MIN_UDARA
     - LINGKUNGAN_MIN_TITIK_API
     - LINGKUNGAN_MIN_CUACA_EKSTREM
+
+# Grup Telegram: jawab hanya bila namamu disebut, di-@mention, atau dibalas.
+telegram:
+  require_mention: true
+  exclusive_bot_mentions: true
+  mention_patterns:
+    - '(?i)\\b{aid}\\b'
 """
 
 
@@ -162,7 +169,7 @@ def buat(aid: str, a: dict) -> None:
     for sc in a["skrip"]:
         salin(SUMBER / "scripts" / sc, out / "scripts" / sc); owned.append(f"scripts/{sc}")
     (out / "SOUL.md").write_text(soul(aid, a), encoding="utf-8")
-    (out / "config.yaml").write_text(config(a), encoding="utf-8")
+    (out / "config.yaml").write_text(config(aid, a), encoding="utf-8")
     (out / "peran.txt").write_text(aid + "\n", encoding="utf-8")
     (out / "cron").mkdir(exist_ok=True)
     (out / "cron" / "jobs.json").write_text(json.dumps(jobs(aid, a), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

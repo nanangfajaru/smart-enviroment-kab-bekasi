@@ -168,17 +168,17 @@ def jalan(a) -> None:
     dasar = (f"Rapat singkat tim AI Agent Smart Environment Kabupaten Bekasi di grup Telegram petugas. Topik: {a.topik}. {konteks_sim}"
              f"Peserta: {', '.join(nama(p) for p in peserta)}. Data hanya dari tool/website pusat data.")
     ucap(None, f"{dasar}\nKamu Aang (Koordinator) memimpin. Tulis pembuka 1–2 kalimat lalu ajukan SATU pertanyaan spesifik kepada {nama(peserta[0])}. "
-               "Maksimal 400 karakter, tanpa salam panjang, tanpa daftar.")
+               "Maksimal 300 karakter, gaya obrolan, tanpa salam panjang, tanpa daftar.")
     for i, p in enumerate(peserta):
         ucap(p, f"{dasar}\nTranskrip sejauh ini:\n" + "\n".join(transkrip[-6:]) +
-             f"\nKamu {nama(p)} ({AGEN[p][3]}). Jawab pertanyaan terakhir Aang untukmu dengan angka dari tool-mu, ringkas (maks 500 karakter). "
+             f"\nKamu {nama(p)} ({AGEN[p][3]}). Jawab pertanyaan terakhir Aang untukmu dengan angka dari tool-mu, gaya obrolan rekan kerja, 1–3 kalimat (maks 350 karakter), sebut angka terpenting saja. "
              "Sebut kecamatan dan status bila relevan.")
         if i + 1 < len(peserta):
             ucap(None, f"{dasar}\nTranskrip:\n" + "\n".join(transkrip[-6:]) +
                  f"\nKamu Aang. Tanggapi singkat jawaban {nama(p)} (1 kalimat), lalu ajukan SATU pertanyaan kepada {nama(peserta[i + 1])} "
-                 "yang mengaitkan bidangnya dengan temuan sebelumnya. Maksimal 400 karakter.")
+                 "yang mengaitkan bidangnya dengan temuan sebelumnya. Maksimal 300 karakter, gaya obrolan.")
     ucap(None, f"{dasar}\nTranskrip lengkap:\n" + "\n".join(transkrip) +
-         "\nKamu Aang. Tutup rapat: kesimpulan 1–2 kalimat, lalu 3 tindakan prioritas dengan dinas penanggung jawab (BPBD, DLH, Dinkes, Damkar, Dishub, Camat). "
+         "\nKamu Aang. Tutup rapat: kesimpulan 1–2 kalimat, lalu 3 tindakan prioritas, masing-masing satu baris pendek, dengan dinas penanggung jawab (BPBD, DLH, Dinkes, Damkar, Dishub, Camat). "
          + ("Tambahkan satu baris 'Cek uji:' yang membandingkan hasil rapat dengan harapan uji. " if sim else "")
          + "Maksimal 700 karakter. Jangan kirim siaran publik.")
     print(json.dumps({"ok": True, "topik": a.topik, "sumber": a.sumber, "peserta": peserta, "pesan": terkirim}, ensure_ascii=False))

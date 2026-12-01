@@ -21,3 +21,10 @@ terminal:
     - LINGKUNGAN_MIN_UDARA
     - LINGKUNGAN_MIN_TITIK_API
     - LINGKUNGAN_MIN_CUACA_EKSTREM
+
+# Grup Telegram: jawab hanya bila namamu disebut, di-@mention, atau dibalas.
+telegram:
+  require_mention: true
+  exclusive_bot_mentions: true
+  mention_patterns:
+    - '(?i)\bgeni\b'
