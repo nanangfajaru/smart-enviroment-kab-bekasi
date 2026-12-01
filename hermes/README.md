@@ -53,10 +53,11 @@ smartenv-aang plugins enable lingkungan
 smartenv-aang plugins doctor lingkungan
 smartenv-aang chat          # coba: /lingkungan
 
-# 5. Telegram + gateway sebagai service
-smartenv-aang gateway setup
-smartenv-aang gateway install
-smartenv-aang gateway start
+# 5. Gateway host: SATU untuk semua profil (Aang + 5 agent), dijalankan dari profil default.
+#    Token bot tiap profil dibaca dari .env profilnya; profil baru terdeteksi otomatis (≤30 detik).
+hermes gateway install
+hermes gateway start
+hermes gateway status
 
 # 6. Jadwal dari distribusi terpasang PAUSE. Tinjau lalu aktifkan yang diinginkan:
 smartenv-aang cron list

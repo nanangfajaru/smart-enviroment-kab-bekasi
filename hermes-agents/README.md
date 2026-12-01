@@ -28,7 +28,7 @@ Peran profil ditentukan file `peran.txt`: plugin `lingkungan` hanya mendaftarkan
    bash hermes-agents/siapkan.sh sinar
    bash hermes-agents/siapkan.sh lindu
    ```
-4. Untuk tiap agent: `smartenv-<agent> model`, `smartenv-<agent> gateway setup` (Telegram), `gateway install`, `gateway start`, lalu `cron resume` jadwal bidangnya.
+4. Untuk tiap agent: `smartenv-<agent> model`, lalu (bot otomatis dilayani gateway host `hermes gateway`, satu untuk semua profil) `cron resume` jadwal bidangnya.
 5. Di website (Vercel → Environment Variables), isi username bot agar karakter di Dunia Tim Agent membuka bot masing-masing: `TELEGRAM_BOT_BANYU`, `TELEGRAM_BOT_SEMILIR`, `TELEGRAM_BOT_GENI`, `TELEGRAM_BOT_SINAR`, `TELEGRAM_BOT_LINDU` (tanpa @), lalu Redeploy.
 
 ## Memperbarui
