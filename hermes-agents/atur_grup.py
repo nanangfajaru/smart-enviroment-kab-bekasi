@@ -1,51 +1,67 @@
 #!/usr/bin/env python3
 """Atur perilaku bot di grup Telegram untuk semua profil tim (Aang + 5 agent).
 
-Setiap bot hanya menjawab di grup bila DIPANGGIL: namanya disebut ("Banyu, ..."), di-@mention,
-pesannya dibalas, atau /perintah@namabot. Chat pribadi ke bot tetap dijawab seperti biasa.
+- Sapaan ke semua ("halo semua", "pagi tim", "makasih teman-teman") → semua bot membalas singkat.
+- Nama agent disebut ("Banyu, ..."), @mention, atau pesannya dibalas → agent itu menjawab.
+- Aang (Koordinator) menjawab SEMUA pesan yang tidak menyebut agent lain, jadi selalu ada yang menanggapi.
+Chat pribadi ke bot tetap dijawab seperti biasa.
 
-    python3 hermes-agents/atur_grup.py          # terapkan ke semua profil yang terpasang
-    hermes gateway restart
+    python3 hermes-agents/atur_grup.py && hermes gateway restart
 
-Blok yang ditulis ditandai komentar "atur_grup" sehingga aman dijalankan ulang (diperbarui, tidak dobel).
+Blok ditandai komentar "atur_grup" sehingga aman dijalankan ulang (diperbarui, tidak dobel).
 """
+from __future__ import annotations
+
 import re
 from pathlib import Path
 
-PROFIL = Path.home() / ".hermes" / "profiles"
-POLA = {  # pola nama pemanggil (regex, tidak peka huruf besar/kecil)
-    "aang": [r"\b(aang|koordinator)\b", r"^\s*/(rapat|simulasi|lingkungan|siaga|aang|banyu|semilir|geni|sinar|lindu)\b"],
-    "banyu": [r"\bbanyu\b"],
-    "semilir": [r"\bsemilir\b"],
-    "geni": [r"\bgeni\b"],
-    "sinar": [r"\bsinar\b"],
-    "lindu": [r"\blindu\b"],
+AGEN = ["banyu", "semilir", "geni", "sinar", "lindu"]
+_SAPA = r"(halo|hallo|hai|hi|hello|hey|pagi|siang|sore|malam|met\s+\w+|selamat\s+\w+|assalamu\w*|permisi|terima\s*kasih|makasih|thanks|thx)"
+_SEMUA = r"(semua(nya)?|kalian|guys|teman[- ]?teman|kawan[- ]?kawan|rekan[- ]?rekan|tim|team|all|para\s+agent|agent[- ]?agent)"
+SAPAAN_SEMUA = [
+    rf"(?i)^\W*{_SAPA}\b[^?\n]{{0,40}}\b{_SEMUA}\b",   # "halo semua", "selamat pagi tim", "makasih ya teman-teman"
+    rf"(?i)^\W*{_SEMUA}\W+{_SAPA}\b",                 # "tim, selamat pagi"
+]
+POLA = {
+    # Aang: semua pesan yang TIDAK menyebut agent lain, atau yang menyebut Aang/koordinator
+    "aang": [r"(?is)^(?!.*\b(" + "|".join(AGEN) + r")\b).", r"(?i)\b(aang|koordinator)\b"] + SAPAAN_SEMUA,
+    **{a: [rf"(?i)\b{a}\b"] + SAPAAN_SEMUA for a in AGEN},
 }
-AWAL, AKHIR = "# >>> atur_grup (dibuat hermes-agents/atur_grup.py)", "# <<< atur_grup"
+AWAL, AKHIR = "# >>> atur_grup (hermes-agents/atur_grup.py)", "# <<< atur_grup"
 
 
 def blok(nama: str) -> str:
-    pola = "\n".join(f"    - '(?i){p}'" for p in POLA[nama])
-    return (f"{AWAL}\ntelegram:\n  require_mention: true        # di grup hanya menjawab bila dipanggil\n"
-            f"  exclusive_bot_mentions: true  # '@botA ...' hanya diproses botA\n  mention_patterns:\n{pola}\n{AKHIR}\n")
+    pola = "\n".join(f"    - '{p}'" for p in POLA[nama])
+    return (f"{AWAL}\n# Grup Telegram: Aang menjawab pesan umum; agent menjawab bila namanya disebut; sapaan ke semua dibalas semua.\n"
+            f"telegram:\n  require_mention: true\n  exclusive_bot_mentions: true  # '@botX ...' hanya diproses botX\n"
+            f"  mention_patterns:\n{pola}\n{AKHIR}\n")
 
 
-for nama in POLA:
-    cfg = PROFIL / f"smartenv-{nama}" / "config.yaml"
-    if not cfg.exists():
-        print(f"- smartenv-{nama}: belum terpasang, dilewati")
-        continue
-    s = cfg.read_text(encoding="utf-8")
-    if AWAL in s:
-        s = re.sub(re.escape(AWAL) + r".*?" + re.escape(AKHIR) + r"\n?", lambda _m: blok(nama), s, flags=re.S)
-    elif re.search(r"(?m)^telegram:", s) and re.search(r"(?m)^  require_mention: true", s):
-        print(f"✓ smartenv-{nama}: sudah diatur dari paket profil")
-        continue
-    elif re.search(r"(?m)^telegram:", s):
-        print(f"! smartenv-{nama}: config.yaml sudah punya bagian 'telegram:' buatan lain — tambahkan manual:\n{blok(nama)}")
-        continue
-    else:
-        s = s.rstrip("\n") + "\n\n" + blok(nama)
-    cfg.write_text(s, encoding="utf-8")
-    print(f"✓ smartenv-{nama}: hanya menjawab di grup bila dipanggil ({', '.join(POLA[nama])})")
-print("\nLanjutkan: hermes gateway restart")
+def terapkan(s: str, nama: str) -> tuple[str, str]:
+    """Kembalikan (isi baru, keterangan)."""
+    lama = re.compile(r"(?ms)^# >>> atur_grup.*?^# <<< atur_grup\n?|^# Grup Telegram: jawab hanya.*?\n(?=\S|\Z)(?:telegram:\n(?:[ ]+.*\n?)*)?")
+    if lama.search(s):
+        return lama.sub(lambda _m: blok(nama), s, count=1), "diperbarui"
+    if re.search(r"(?m)^telegram:", s):
+        return s, "LEWATI"
+    return s.rstrip("\n") + "\n\n" + blok(nama), "ditambahkan"
+
+
+def main() -> None:
+    profil = Path.home() / ".hermes" / "profiles"
+    for nama in POLA:
+        cfg = profil / f"smartenv-{nama}" / "config.yaml"
+        if not cfg.exists():
+            print(f"- smartenv-{nama}: belum terpasang, dilewati")
+            continue
+        baru, ket = terapkan(cfg.read_text(encoding="utf-8"), nama)
+        if ket == "LEWATI":
+            print(f"! smartenv-{nama}: config.yaml punya bagian 'telegram:' buatan lain — ganti manual dengan:\n{blok(nama)}")
+            continue
+        cfg.write_text(baru, encoding="utf-8")
+        print(f"✓ smartenv-{nama}: aturan grup {ket}")
+    print("\nLanjutkan: hermes gateway restart")
+
+
+if __name__ == "__main__":
+    main()

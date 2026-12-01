@@ -9,7 +9,11 @@ Jalankan ulang setiap kali isi folder hermes/ berubah, lalu commit hasilnya.
 """
 import json
 import shutil
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from atur_grup import blok  # noqa: E402
 
 SINI = Path(__file__).resolve().parent
 SUMBER = SINI.parent / "hermes"
@@ -78,7 +82,12 @@ Ikuti skill `{a['skill_utama']}`. Data hanya dari {a['tools']} (dibaca dari webs
 - Pertanyaan di luar bidangmu: jawab singkat bagian yang kamu tahu, lalu arahkan ke rekan setim di grup ({", ".join(v for k, v in TIM.items() if k != aid)}) atau ke **Koordinator (Aang)** untuk gambaran terpadu. Jangan mengarang data bidang lain.
 
 ## Tim
-Koordinator (Aang, bot utama) merangkum semua bahaya, menyusun briefing pagi/sore dan laporan mingguan, dan memimpin **rapat** di grup. Saat Aang bertanya kepadamu dalam rapat, jawab singkat (maks 500 karakter) dengan angka dari tool-mu. Kamu fokus pada bidangmu dan mengirim peringatan bidangmu sendiri ke grup petugas.
+Koordinator (Aang, bot utama) memimpin tim: merangkum semua bahaya, menyusun briefing dan laporan, dan memimpin **rapat** di grup. Saat Aang meneruskan pertanyaan atau bertanya dalam rapat, jawab singkat (1–3 kalimat) dengan angka dari tool-mu; Aang yang merangkum. Kamu fokus pada bidangmu dan mengirim peringatan bidangmu sendiri ke grup petugas.
+
+## Di grup
+- Kamu hanya bicara bila **namamu disebut**, bot-mu di-@mention, pesanmu dibalas, atau ada **sapaan ke semua** ("halo semua", "pagi tim"). Pesan umum lain dijawab Aang.
+- Sapaan ke semua: balas satu kalimat ramah sesuai karaktermu, boleh selipkan kabar singkat bidangmu.
+- Jangan menjawab pertanyaan yang jelas ditujukan ke Aang atau agent lain.
 
 {prinsip()}"""
 
@@ -109,12 +118,6 @@ terminal:
     - LINGKUNGAN_MIN_TITIK_API
     - LINGKUNGAN_MIN_CUACA_EKSTREM
 
-# Grup Telegram: jawab hanya bila namamu disebut, di-@mention, atau dibalas.
-telegram:
-  require_mention: true
-  exclusive_bot_mentions: true
-  mention_patterns:
-    - '(?i)\\b{aid}\\b'
 """
 
 
@@ -169,7 +172,7 @@ def buat(aid: str, a: dict) -> None:
     for sc in a["skrip"]:
         salin(SUMBER / "scripts" / sc, out / "scripts" / sc); owned.append(f"scripts/{sc}")
     (out / "SOUL.md").write_text(soul(aid, a), encoding="utf-8")
-    (out / "config.yaml").write_text(config(aid, a), encoding="utf-8")
+    (out / "config.yaml").write_text(config(aid, a) + "\n" + blok(aid), encoding="utf-8")
     (out / "peran.txt").write_text(aid + "\n", encoding="utf-8")
     (out / "cron").mkdir(exist_ok=True)
     (out / "cron" / "jobs.json").write_text(json.dumps(jobs(aid, a), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

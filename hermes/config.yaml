@@ -42,11 +42,14 @@ terminal:
     - RAPAT_OTOMATIS
     - RAPAT_MAKS_PESAN
 
-# Grup Telegram: jawab hanya bila dipanggil (nama disebut, @mention, atau dibalas).
-# Untuk profil yang sudah terpasang jalankan: python3 hermes-agents/atur_grup.py
+# >>> atur_grup (hermes-agents/atur_grup.py)
+# Grup Telegram: Aang menjawab pesan umum; agent menjawab bila namanya disebut; sapaan ke semua dibalas semua.
 telegram:
   require_mention: true
-  exclusive_bot_mentions: true
+  exclusive_bot_mentions: true  # '@botX ...' hanya diproses botX
   mention_patterns:
+    - '(?is)^(?!.*\b(banyu|semilir|geni|sinar|lindu)\b).'
     - '(?i)\b(aang|koordinator)\b'
-    - '(?i)^\s*/(rapat|simulasi|lingkungan|siaga|aang|banyu|semilir|geni|sinar|lindu)\b'
+    - '(?i)^\W*(halo|hallo|hai|hi|hello|hey|pagi|siang|sore|malam|met\s+\w+|selamat\s+\w+|assalamu\w*|permisi|terima\s*kasih|makasih|thanks|thx)\b[^?\n]{0,40}\b(semua(nya)?|kalian|guys|teman[- ]?teman|kawan[- ]?kawan|rekan[- ]?rekan|tim|team|all|para\s+agent|agent[- ]?agent)\b'
+    - '(?i)^\W*(semua(nya)?|kalian|guys|teman[- ]?teman|kawan[- ]?kawan|rekan[- ]?rekan|tim|team|all|para\s+agent|agent[- ]?agent)\W+(halo|hallo|hai|hi|hello|hey|pagi|siang|sore|malam|met\s+\w+|selamat\s+\w+|assalamu\w*|permisi|terima\s*kasih|makasih|thanks|thx)\b'
+# <<< atur_grup

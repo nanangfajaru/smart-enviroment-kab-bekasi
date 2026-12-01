@@ -111,6 +111,23 @@ def gempa_terkini(a):
     return {k: v for k, v in d.items() if k != "daftar"} | {"daftar": d.get("daftar", [])[:n]}
 
 
+AGEN_TIM = ["banyu", "semilir", "geni", "sinar", "lindu"]
+
+
+@_aman
+def tim_tanya_agent(args: dict) -> dict:
+    q = (args.get("pertanyaan") or "").strip()
+    if not q:
+        return {"error": "Isi 'pertanyaan'."}
+    peserta = [a for a in (args.get("agent") or []) if a in AGEN_TIM] or None
+    ok = core.mulai_rapat(q[:80], peserta, "koordinator", mode="tanya", pertanyaan=q)
+    if not ok:
+        return {"ok": False, "error": "Tim tidak bisa dipanggil (skrip rapat tidak ditemukan). Jawab sendiri memakai tool-mu."}
+    return {"ok": True, "info": ("Pertanyaan diteruskan. Agent yang dipanggil akan menjawab di grup petugas dari bot masing-masing dalam 1–2 menit, "
+                                 "lalu ringkasanmu (Aang) terkirim otomatis. Balas pengguna cukup SATU kalimat pendek, mis. "
+                                 "'Siap, saya cek ke Banyu dan Sinar dulu ya.' Jangan menebak isi jawaban mereka.")}
+
+
 TOOLS = [
     ("lingkungan_koordinator", "lingkungan_indeks", lingkungan_indeks,
      "Indeks Lingkungan Terpadu Kabupaten Bekasi: status terpadu, rekap lima bahaya (banjir, titik api, kualitas udara, cuaca ekstrem, gempa), kecamatan bahaya ganda, top 5, dan catatan aturan lintas agent. Panggil pertama untuk pertanyaan umum kondisi lingkungan.",
@@ -134,6 +151,13 @@ TOOLS = [
     ("lingkungan_gempa", "gempa_terkini", gempa_terkini,
      "Gempa BMKG terbaru: magnitudo, kedalaman, wilayah, jarak ke Bekasi, intensitas yang dirasakan di Bekasi (MMI), potensi tsunami, dan status kabupaten.",
      {"jumlah": {"type": "integer", "description": "Jumlah gempa terbaru (1–15, default 5)"}}, []),
+    ("lingkungan_koordinator", "tim_tanya_agent", tim_tanya_agent,
+     "Khusus Koordinator (Aang): minta agent spesialis menjawab langsung di grup petugas lewat bot mereka sendiri, lalu ringkasanmu terkirim otomatis. "
+     "Pakai untuk pertanyaan lintas bidang, permintaan laporan/pendapat tim, atau saat situasi butuh penilaian spesialis. "
+     "Bot agent tidak bisa membaca pesanmu di grup, jadi hanya tool ini yang bisa membuat mereka bicara. Kosongkan 'agent' agar dipilih otomatis dari isi pertanyaan.",
+     {"pertanyaan": {"type": "string", "description": "Pertanyaan untuk tim, dalam kalimat jelas (mis. 'Bagaimana risiko banjir dan hujan di Pebayuran 6 jam ke depan?')"},
+      "agent": {"type": "array", "items": {"type": "string", "enum": AGEN_TIM}, "description": "Opsional. Agent yang ditanya (maks 4)."}},
+     ["pertanyaan"]),
     ("lingkungan_koordinator", "lingkungan_sumber", lingkungan_sumber,
      "Daftar sumber data resmi yang dibaca website (penyedia, nama, alamat situs, endpoint API, kegunaan). Pakai saat pengguna bertanya 'datanya dari mana' atau saat laporan butuh rujukan.",
      {"modul": {"type": "string", "enum": ["indeks", "banjir", "udara", "titik-api", "cuaca-ekstrem", "gempa"], "description": "Bahaya yang ditanya (default indeks = semua)"}}, []),

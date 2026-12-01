@@ -434,8 +434,10 @@ def gerbang(wake: bool, konteks: dict | None = None, alasan: str | None = None) 
 BAHAYA_AGEN = {"banjir": "banyu", "udara": "semilir", "titikApi": "geni", "cuacaEkstrem": "sinar", "gempa": "lindu"}
 
 
-def mulai_rapat(topik: str, peserta: list[str] | None = None, sumber: str = "manual", jeda_menit: int = 0) -> bool:
-    """Jalankan scripts/rapat.py di latar (tidak menunggu). jeda_menit: cegah rapat otomatis berulang untuk topik sama."""
+def mulai_rapat(topik: str, peserta: list[str] | None = None, sumber: str = "manual", jeda_menit: int = 0,
+                mode: str = "rapat", pertanyaan: str = "") -> bool:
+    """Jalankan scripts/rapat.py di latar (tidak menunggu). jeda_menit: cegah rapat otomatis berulang untuk topik sama.
+    mode="tanya": Aang meneruskan satu pertanyaan ke agent, tiap agent menjawab dari botnya, lalu Aang merangkum."""
     if sumber != "manual" and os.environ.get("RAPAT_OTOMATIS", "1") == "0":
         return False
     skrip = profil_home() / "scripts" / "rapat.py"
@@ -453,7 +455,8 @@ def mulai_rapat(topik: str, peserta: list[str] | None = None, sumber: str = "man
         riw[kunci] = time.time()
         cat.parent.mkdir(parents=True, exist_ok=True)
         cat.write_text(json.dumps(riw), encoding="utf-8")
-    cmd = [sys.executable, str(skrip), "--topik", topik, "--sumber", sumber] + (["--peserta", ",".join(peserta)] if peserta else [])
+    cmd = [sys.executable, str(skrip), "--topik", topik, "--sumber", sumber, "--mode", mode] + (["--peserta", ",".join(peserta)] if peserta else []) \
+        + (["--pertanyaan", pertanyaan] if pertanyaan else [])
     if os.environ.get("RAPAT_SINKRON") == "1":  # untuk uji
         subprocess.run(cmd, env=os.environ, timeout=600)
     else:

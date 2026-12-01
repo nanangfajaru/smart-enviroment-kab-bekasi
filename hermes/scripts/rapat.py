@@ -111,6 +111,8 @@ def main() -> None:
     ap.add_argument("--peserta", default="")
     ap.add_argument("--sumber", default="manual")
     ap.add_argument("--maks", type=int, default=int(os.environ.get("RAPAT_MAKS_PESAN", "10")))
+    ap.add_argument("--mode", choices=["rapat", "tanya"], default="rapat")
+    ap.add_argument("--pertanyaan", default="")
     a = ap.parse_args()
 
     kp = kunci_path()
@@ -135,8 +137,8 @@ def jalan(a) -> None:
     sim = core.sim_aktif()
     if sim:  # teruskan skenario ke profil agent agar tool mereka membaca data simulasi yang sama
         SIM_ENV["LINGKUNGAN_SIM_PAKSA"] = json.dumps({k: sim.get(k) for k in ("id", "nama", "ket", "harapan", "banjir", "simid", "mulai", "sampai")})
-    peserta = [p for p in (a.peserta.split(",") if a.peserta else pilih_peserta(a.topik, ix)) if p in AGEN]
-    k = max(1, min(len(peserta), (max(a.maks, 3) - 1) // 2))
+    peserta = [p for p in (a.peserta.split(",") if a.peserta else pilih_peserta(a.pertanyaan or a.topik, ix)) if p in AGEN]
+    k = max(1, min(len(peserta), 4 if a.mode == "tanya" else (max(a.maks, 3) - 1) // 2))
     peserta = peserta[:k]
     label_sim = "🧪 [SIMULASI – bukan kejadian nyata] " if sim else ""
     konteks_sim = (f"MODE SIMULASI AKTIF: skenario '{sim.get('nama')}'. Data adalah skenario uji, bukan kejadian nyata. "
@@ -164,6 +166,21 @@ def jalan(a) -> None:
         ok = kirim(tok, chat, pesan)
         transkrip.append(f"{kepala} {isi}")
         terkirim.append({"oleh": aid or "aang", "ok": ok, "panjang": len(pesan)})
+
+    if a.mode == "tanya":  # Aang meneruskan pertanyaan → tiap agent menjawab → Aang merangkum
+        q = a.pertanyaan or a.topik
+        dasar_t = (f"Obrolan tim AI Agent Smart Environment Kabupaten Bekasi di grup Telegram petugas. {konteks_sim}"
+                   f"Petugas bertanya ke Aang (Koordinator): \"{q}\". Aang meneruskannya ke {', '.join(nama(p) for p in peserta)}. "
+                   "Data hanya dari tool/website pusat data.")
+        for p in peserta:
+            ucap(p, f"{dasar_t}\nKamu {nama(p)} ({AGEN[p][3]}). Jawab bagian bidangmu memakai tool, gaya obrolan rekan kerja, "
+                    "1–3 kalimat (maks 300 karakter), sebut angka dan kecamatan terpenting saja. Tanpa salam pembuka.")
+        ucap(None, f"{dasar_t}\nJawaban tim:\n" + "\n".join(transkrip) +
+             "\nKamu Aang (Koordinator). Rangkum untuk petugas: kesimpulan 1–2 kalimat lintas bidang, lalu tindak lanjut/prioritas bila perlu "
+             "(sebut dinas bila relevan). Maks 450 karakter, gaya obrolan, jangan mengulang angka satu per satu."
+             + (" Tambahkan 'Cek uji:' singkat bila relevan." if sim else ""))
+        print(json.dumps({"ok": True, "mode": "tanya", "pertanyaan": q, "peserta": peserta, "pesan": terkirim}, ensure_ascii=False))
+        return
 
     dasar = (f"Rapat singkat tim AI Agent Smart Environment Kabupaten Bekasi di grup Telegram petugas. Topik: {a.topik}. {konteks_sim}"
              f"Peserta: {', '.join(nama(p) for p in peserta)}. Data hanya dari tool/website pusat data.")

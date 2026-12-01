@@ -22,9 +22,14 @@ terminal:
     - LINGKUNGAN_MIN_TITIK_API
     - LINGKUNGAN_MIN_CUACA_EKSTREM
 
-# Grup Telegram: jawab hanya bila namamu disebut, di-@mention, atau dibalas.
+
+# >>> atur_grup (hermes-agents/atur_grup.py)
+# Grup Telegram: Aang menjawab pesan umum; agent menjawab bila namanya disebut; sapaan ke semua dibalas semua.
 telegram:
   require_mention: true
-  exclusive_bot_mentions: true
+  exclusive_bot_mentions: true  # '@botX ...' hanya diproses botX
   mention_patterns:
     - '(?i)\bsemilir\b'
+    - '(?i)^\W*(halo|hallo|hai|hi|hello|hey|pagi|siang|sore|malam|met\s+\w+|selamat\s+\w+|assalamu\w*|permisi|terima\s*kasih|makasih|thanks|thx)\b[^?\n]{0,40}\b(semua(nya)?|kalian|guys|teman[- ]?teman|kawan[- ]?kawan|rekan[- ]?rekan|tim|team|all|para\s+agent|agent[- ]?agent)\b'
+    - '(?i)^\W*(semua(nya)?|kalian|guys|teman[- ]?teman|kawan[- ]?kawan|rekan[- ]?rekan|tim|team|all|para\s+agent|agent[- ]?agent)\W+(halo|hallo|hai|hi|hello|hey|pagi|siang|sore|malam|met\s+\w+|selamat\s+\w+|assalamu\w*|permisi|terima\s*kasih|makasih|thanks|thx)\b'
+# <<< atur_grup
