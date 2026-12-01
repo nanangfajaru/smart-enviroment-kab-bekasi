@@ -144,7 +144,7 @@ def jalan(a) -> None:
     if sim:  # teruskan skenario ke profil agent agar tool mereka membaca data simulasi yang sama
         SIM_ENV["LINGKUNGAN_SIM_PAKSA"] = json.dumps({k: sim.get(k) for k in ("id", "nama", "ket", "harapan", "banjir", "simid", "mulai", "sampai")})
     peserta = [p for p in (a.peserta.split(",") if a.peserta else pilih_peserta(a.pertanyaan or a.topik, ix)) if p in AGEN]
-    k = max(1, min(len(peserta), 4 if a.mode == "tanya" else (max(a.maks, 3) - 1) // 2))
+    k = max(1, min(len(peserta), 3 if a.mode == "tanya" else (max(a.maks, 3) - 1) // 2))
     peserta = peserta[:k]
     label_sim = "🧪 [SIMULASI – bukan kejadian nyata] " if sim else ""
     konteks_sim = (f"MODE SIMULASI AKTIF: skenario '{sim.get('nama')}'. Data adalah skenario uji, bukan kejadian nyata. "
@@ -178,9 +178,16 @@ def jalan(a) -> None:
         dasar_t = (f"Obrolan tim AI Agent Smart Environment Kabupaten Bekasi di grup Telegram petugas. {konteks_sim}"
                    f"Petugas bertanya ke Aang (Koordinator): \"{q}\". Aang meneruskannya ke {', '.join(nama(p) for p in peserta)}. "
                    "Data hanya dari tool/website pusat data.")
-        for p in peserta:
-            ucap(p, f"{dasar_t}\nKamu {nama(p)} ({AGEN[p][3]}). Jawab bagian bidangmu memakai tool, gaya obrolan rekan kerja, "
+        for i, p in enumerate(peserta):  # putaran 1: tiap agent menjawab, agent berikutnya bisa menyambung rekan sebelumnya
+            sambung = ("\nYang sudah dikatakan rekan:\n" + "\n".join(transkrip) +
+                       "\nBila terkait, sambungkan atau tanggapi rekan dengan menyebut namanya (mis. 'Nyambung dengan Banyu, …').") if transkrip else ""
+            ucap(p, f"{dasar_t}{sambung}\nKamu {nama(p)} ({AGEN[p][3]}). Jawab bagian bidangmu memakai tool, gaya obrolan rekan kerja, "
                     "1–3 kalimat (maks 300 karakter), sebut angka dan kecamatan terpenting saja. Tanpa salam pembuka.")
+        if len(peserta) >= 2:  # putaran 2: agent pertama menanggapi rekan → terasa seperti diskusi
+            p = peserta[0]
+            ucap(p, f"{dasar_t}\nObrolan sejauh ini:\n" + "\n".join(transkrip) +
+                    f"\nKamu {nama(p)}. Tanggapi singkat rekan setim (sebut namanya): kaitkan temuan mereka dengan bidangmu atau beri satu saran praktis. "
+                    "1–2 kalimat, maks 220 karakter, gaya obrolan, jangan mengulang angkamu sendiri.")
         ucap(None, f"{dasar_t}\nJawaban tim:\n" + "\n".join(transkrip) +
              "\nKamu Aang (Koordinator). Rangkum untuk petugas: kesimpulan 1–2 kalimat lintas bidang, lalu tindak lanjut/prioritas bila perlu "
              "(sebut dinas bila relevan). Maks 450 karakter, gaya obrolan, jangan mengulang angka satu per satu."
