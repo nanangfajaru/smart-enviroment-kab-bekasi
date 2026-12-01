@@ -1,8 +1,8 @@
 # Profil Hermes: Smart Environment Kabupaten Bekasi (Koordinator + 6 agent spesialis)
-# Model BEBAS: jalankan `smart-environment-bekasi model` untuk memilih penyedia & model apa pun —
+# Model BEBAS: jalankan `smartenv-aang model` untuk memilih penyedia & model apa pun —
 # Nous Portal, OpenRouter, Anthropic, OpenAI, Gemini, Kimi, GLM, NVIDIA NIM, atau model lokal (Ollama/vLLM).
 
-# Model TIDAK diatur di sini supaya pilihan Anda (smart-environment-bekasi model) tidak tertimpa saat profil diperbarui.
+# Model TIDAK diatur di sini supaya pilihan Anda (smartenv-aang model) tidak tertimpa saat profil diperbarui.
 
 # Cadangan saat model utama gagal/kena limit (aktifkan dengan `hermes fallback add`):
 # fallback_providers:

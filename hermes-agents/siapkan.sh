@@ -7,7 +7,8 @@ A="${1:-}"
 case "$A" in banyu|semilir|geni|sinar|lindu) ;; *) echo "Pakai: bash hermes-agents/siapkan.sh <banyu|semilir|geni|sinar|lindu>"; exit 1;; esac
 SINI="$(cd "$(dirname "$0")" && pwd)"
 P="smartenv-$A"
-KOOR="$HOME/.hermes/profiles/smart-environment-bekasi/.env"
+KOOR="$HOME/.hermes/profiles/smartenv-aang/.env"
+[ -f "$KOOR" ] || KOOR="$HOME/.hermes/profiles/smart-environment-bekasi/.env"   # nama profil lama
 DST="$HOME/.hermes/profiles/$P/.env"
 
 echo "== 1. Pasang profil $P"

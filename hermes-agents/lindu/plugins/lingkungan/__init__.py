@@ -81,7 +81,7 @@ def _cmd_simulasi(raw_args: str) -> str:
     _snap = None
     return (f"🧪 Simulasi AKTIF: {s['nama']} – berlaku {menit} menit (sampai {s['sampai'][11:16]} WIB).\n{s.get('ket') or ''}\n\n"
             "Watchdog akan bangun pada jadwal berikutnya; untuk langsung menguji jalankan di VPS:\n"
-            "  smart-environment-bekasi cron run <nama-job>\n\nYang seharusnya terjadi:\n" + "\n".join(f"• {h}" for h in s.get("harapan", []))
+            "  smartenv-aang cron run <nama-job>\n\nYang seharusnya terjadi:\n" + "\n".join(f"• {h}" for h in s.get("harapan", []))
             + "\n\nAlarm simulasi terpisah dari alarm nyata dan riwayat tidak dicatat. Hentikan: /simulasi stop")
 
 

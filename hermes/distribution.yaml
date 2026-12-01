@@ -1,4 +1,4 @@
-name: smart-environment-bekasi
+name: smartenv-aang
 version: 2.0.0
 description: 'Tim AI Agent Smart Environment Kabupaten Bekasi (model bebas): Koordinator + agent banjir, kualitas udara, titik api, cuaca ekstrem, dan gempa. Semua data dibaca dari website pusat
   data; watchdog tanpa token saat aman; siaran publik dengan persetujuan manusia.'

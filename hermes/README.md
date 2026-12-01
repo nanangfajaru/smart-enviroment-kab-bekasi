@@ -42,28 +42,28 @@ git clone https://github.com/nanangfajaru/smart-enviroment-kab-bekasi.git
 hermes profile install ./smart-enviroment-kab-bekasi/hermes --alias
 
 # 2. Pilih model (bebas penyedia)
-smart-environment-bekasi model
+smartenv-aang model
 
-# 3. Isi .env profil: ~/.hermes/profiles/smart-environment-bekasi/.env
+# 3. Isi .env profil: ~/.hermes/profiles/smartenv-aang/.env
 #    Paling penting: SMARTENV_BASE_URL = domain Vercel website ini
 
 # 4. Aktifkan & cek plugin
-smart-environment-bekasi plugins enable siaga_banjir
-smart-environment-bekasi plugins enable lingkungan
-smart-environment-bekasi plugins doctor lingkungan
-smart-environment-bekasi chat          # coba: /lingkungan
+smartenv-aang plugins enable siaga_banjir
+smartenv-aang plugins enable lingkungan
+smartenv-aang plugins doctor lingkungan
+smartenv-aang chat          # coba: /lingkungan
 
 # 5. Telegram + gateway sebagai service
-smart-environment-bekasi gateway setup
-smart-environment-bekasi gateway install
-smart-environment-bekasi gateway start
+smartenv-aang gateway setup
+smartenv-aang gateway install
+smartenv-aang gateway start
 
 # 6. Jadwal dari distribusi terpasang PAUSE. Tinjau lalu aktifkan yang diinginkan:
-smart-environment-bekasi cron list
+smartenv-aang cron list
 for j in banjir-watchdog udara-watchdog titik-api-watchdog cuaca-watchdog gempa-watchdog \
          koordinator-watchdog koordinator-briefing-pagi \
          koordinator-outlook-malam koordinator-laporan-mingguan; do
-  smart-environment-bekasi cron resume $j
+  smartenv-aang cron resume $j
 done
 ```
 
@@ -99,13 +99,13 @@ Telegram tidak meneruskan pesan bot ke bot lain, jadi giliran bicara diatur `scr
 Website punya skenario bahaya buatan (`/api/skenario`) yang dihitung dengan rumus yang sama seperti data live. Di dashboard: pilih **Simulasi skenario** pada bar di bawah tab. Di agent:
 
 ```bash
-# di Telegram (atau `smart-environment-bekasi chat`)
+# di Telegram (atau `smartenv-aang chat`)
 /simulasi daftar                 # lihat semua skenario
 /simulasi banjir-awas 30         # aktifkan 30 menit (default 30, maks 180)
 
 # di VPS: jalankan watchdog sekarang tanpa menunggu jadwal
-smart-environment-bekasi cron run banjir-watchdog
-smart-environment-bekasi cron run koordinator-watchdog
+smartenv-aang cron run banjir-watchdog
+smartenv-aang cron run koordinator-watchdog
 
 /simulasi                        # status + daftar "yang seharusnya terjadi"
 /simulasi stop                   # kembali ke data live, alarm uji dihapus
