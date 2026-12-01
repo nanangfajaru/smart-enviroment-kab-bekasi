@@ -12,5 +12,6 @@ provides_tools:
   - gempa_terkini
   - lingkungan_sumber
   - tim_tanya_agent
+  - tim_rapat
 provides_hooks:
   - pre_llm_call

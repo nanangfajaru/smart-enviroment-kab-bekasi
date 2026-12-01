@@ -49,7 +49,7 @@ def baca_env(path: Path) -> dict:
         for baris in path.read_text(encoding="utf-8").splitlines():
             if "=" in baris and not baris.lstrip().startswith("#"):
                 k, v = baris.split("=", 1)
-                out[k.strip()] = v.strip().strip('"').strip("'")
+                out[k.strip().removeprefix("export ").strip()] = v.split(" #")[0].strip().strip('"').strip("'")
     except OSError:
         pass
     return out
@@ -60,13 +60,19 @@ DIR_PROFIL = HOME.parent
 ENV_KOOR = {**baca_env(HOME / ".env"), **{k: v for k, v in os.environ.items() if k.startswith("TELEGRAM_")}}
 
 
+ALASAN: dict = {}  # aid → kenapa dijawab Aang (untuk diagnosis)
+
+
 def profil_agen(aid: str) -> tuple[str, dict] | None:
     p = DIR_PROFIL / f"smartenv-{aid}"
-    if (p / "peran.txt").exists():
-        env = baca_env(p / ".env")
-        if env.get("TELEGRAM_BOT_TOKEN"):
-            return p.name, env
-    return None
+    if not (p / "peran.txt").exists():
+        ALASAN[aid] = f"profil {p} belum terpasang (peran.txt tidak ada)"
+        return None
+    env = baca_env(p / ".env")
+    if not env.get("TELEGRAM_BOT_TOKEN"):
+        ALASAN[aid] = f"{p}/.env tidak berisi TELEGRAM_BOT_TOKEN"
+        return None
+    return p.name, env
 
 
 SIM_ENV: dict = {}
@@ -165,7 +171,7 @@ def jalan(a) -> None:
         pesan = f"{label_sim}{kepala}\n{isi}"
         ok = kirim(tok, chat, pesan)
         transkrip.append(f"{kepala} {isi}")
-        terkirim.append({"oleh": aid or "aang", "ok": ok, "panjang": len(pesan)})
+        terkirim.append({"oleh": aid or "aang", "ok": ok, "panjang": len(pesan), **({"lewat_aang": ALASAN[aid]} if aid in ALASAN else {})})
 
     if a.mode == "tanya":  # Aang meneruskan pertanyaan → tiap agent menjawab → Aang merangkum
         q = a.pertanyaan or a.topik

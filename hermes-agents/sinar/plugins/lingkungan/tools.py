@@ -128,6 +128,19 @@ def tim_tanya_agent(args: dict) -> dict:
                                  "'Siap, saya cek ke Banyu dan Sinar dulu ya.' Jangan menebak isi jawaban mereka.")}
 
 
+@_aman
+def tim_rapat(args: dict) -> dict:
+    topik = (args.get("topik") or "").strip()
+    if not topik:
+        return {"error": "Isi 'topik'."}
+    peserta = [a for a in (args.get("agent") or []) if a in AGEN_TIM] or None
+    if not core.mulai_rapat(topik[:120], peserta, "manual"):
+        return {"ok": False, "error": "Rapat tidak bisa dimulai (skrip rapat tidak ditemukan)."}
+    return {"ok": True, "info": ("Rapat dimulai di grup petugas: kamu membuka, tiap agent menjawab dari bot masing-masing dan menanggapi temuan "
+                                 "rekan sebelumnya, lalu kamu menutup dengan kesimpulan. Semua pesan rapat terkirim otomatis (1–3 menit). "
+                                 "Balas pengguna cukup satu kalimat, mis. 'Oke, saya kumpulkan tim sekarang.' Jangan menulis isi rapat sendiri.")}
+
+
 TOOLS = [
     ("lingkungan_koordinator", "lingkungan_indeks", lingkungan_indeks,
      "Indeks Lingkungan Terpadu Kabupaten Bekasi: status terpadu, rekap lima bahaya (banjir, titik api, kualitas udara, cuaca ekstrem, gempa), kecamatan bahaya ganda, top 5, dan catatan aturan lintas agent. Panggil pertama untuk pertanyaan umum kondisi lingkungan.",
@@ -158,6 +171,13 @@ TOOLS = [
      {"pertanyaan": {"type": "string", "description": "Pertanyaan untuk tim, dalam kalimat jelas (mis. 'Bagaimana risiko banjir dan hujan di Pebayuran 6 jam ke depan?')"},
       "agent": {"type": "array", "items": {"type": "string", "enum": AGEN_TIM}, "description": "Opsional. Agent yang ditanya (maks 4)."}},
      ["pertanyaan"]),
+    ("lingkungan_koordinator", "tim_rapat", tim_rapat,
+     "Khusus Koordinator (Aang): mulai RAPAT/DISKUSI tim di grup petugas. Kamu membuka, agent terkait menjawab dari bot mereka sendiri "
+     "dan saling menanggapi, lalu kamu menutup dengan kesimpulan dan prioritas. Pakai saat petugas minta rapat/diskusi/'ajak tim ngobrol', "
+     "atau situasi lintas bidang butuh dibahas bersama. Jangan pernah menulis jawaban agent sendiri.",
+     {"topik": {"type": "string", "description": "Topik rapat, mis. 'risiko banjir dan hujan lebat sore ini di Bekasi utara'"},
+      "agent": {"type": "array", "items": {"type": "string", "enum": AGEN_TIM}, "description": "Opsional. Peserta (maks 4); kosongkan agar dipilih otomatis."}},
+     ["topik"]),
     ("lingkungan_koordinator", "lingkungan_sumber", lingkungan_sumber,
      "Daftar sumber data resmi yang dibaca website (penyedia, nama, alamat situs, endpoint API, kegunaan). Pakai saat pengguna bertanya 'datanya dari mana' atau saat laporan butuh rujukan.",
      {"modul": {"type": "string", "enum": ["indeks", "banjir", "udara", "titik-api", "cuaca-ekstrem", "gempa"], "description": "Bahaya yang ditanya (default indeks = semua)"}}, []),
