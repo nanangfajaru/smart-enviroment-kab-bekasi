@@ -1,0 +1,29 @@
+name: smartenv-lindu
+version: 1.0.0
+description: 'Agent Gempa (Lindu) – Smart Environment Kabupaten Bekasi: bot Telegram dan model sendiri, data dari website pusat data.'
+author: Smart Environment Kabupaten Bekasi
+license: MIT
+env_requires:
+- name: SMARTENV_BASE_URL
+  description: Alamat website pusat data Smart Environment
+  required: false
+  default: https://smart-enviroment-kab-bekasi.vercel.app
+- name: TELEGRAM_BOT_TOKEN
+  description: Token bot Telegram KHUSUS Agent Gempa (Lindu) dari @BotFather
+  required: false
+- name: TELEGRAM_ALLOWED_USERS
+  description: ID Telegram yang boleh chat dengan bot ini, pisahkan koma
+  required: false
+- name: TELEGRAM_HOME_CHANNEL
+  description: ID grup Telegram petugas (sama dengan bot Koordinator)
+  required: false
+distribution_owned:
+- SOUL.md
+- peran.txt
+- cron/jobs.json
+- distribution.yaml
+- plugins/lingkungan
+- skills/lingkungan/agent-gempa
+- skills/lingkungan/DESCRIPTION.md
+- scripts/watchdog_gempa.py
+- scripts/watchdog_simulasi.py

@@ -59,13 +59,17 @@
 
   function linkBot(bot, teks) {
     if (!bot) return null;
-    return `https://t.me/${encodeURIComponent(bot)}?text=${encodeURIComponent(teks)}`;
+    return teks ? `https://t.me/${encodeURIComponent(bot)}?text=${encodeURIComponent(teks)}` : `https://t.me/${encodeURIComponent(bot)}`;
   }
   // Isi kartu detail agent (dipakai halaman tim.html).
-  function detail(el, id, st, bot, namaTampil) {
+  // bot: username bot Koordinator; botSendiri: username bot milik agent ini (bila agent punya bot Telegram sendiri).
+  function detail(el, id, st, bot, namaTampil, botSendiri) {
     const asli = AGEN.find((x) => x.id === id);
     if (!el || !asli) return;
-    const a = namaTampil ? { ...asli, nama: namaTampil } : asli;
+    const a0 = namaTampil ? { ...asli, nama: namaTampil } : asli;
+    // Bot sendiri: pertanyaan dikirim langsung tanpa perintah; tanpa bot sendiri: lewat bot Koordinator dengan /perintah.
+    const a = botSendiri ? { ...a0, cmd: "" } : a0;
+    if (botSendiri) bot = botSendiri;
     const tombol = (teks, label, utama) => {
       const u = linkBot(bot, teks);
       if (u) return `<a class="tim-tg ${utama ? "utama" : ""}" href="${esc(u)}" target="_blank" rel="noopener" data-salin="${esc(teks)}">${label}</a>`;
@@ -76,8 +80,8 @@
       <p class="tim-d-teks">${esc(st.teks)}</p>
       ${st.rows.length ? `<table class="tim-d-tbl">${st.rows.map((r) => `<tr><td>${esc(r.nama)}</td><td><span class="st ${r.s}">${LABEL[r.s]}</span></td><td class="muted">${esc(r.faktor)}</td></tr>`).join("")}</table>` : ""}
       <h4>💬 Tanya ${esc(a.nama)} di Telegram</h4>
-      ${tombol(a.cmd + " ", `Buka chat ${esc(a.nama)} (${esc(a.cmd)})`, true)}
-      <div class="tim-chips">${a.tanya.map((q) => tombol(`${a.cmd} ${q}`, esc(q))).join("")}</div>
+      ${tombol(a.cmd ? a.cmd + " " : "", botSendiri ? `Buka chat ${esc(a.nama)} (@${esc(botSendiri)})` : `Buka chat ${esc(a.nama)} (${esc(a.cmd)})`, true)}
+      <div class="tim-chips">${a.tanya.map((q) => tombol(a.cmd ? `${a.cmd} ${q}` : q, esc(q))).join("")}</div>
       <p class="muted tim-d-cat">${bot ? "Pertanyaan disalin otomatis; bila belum terisi di Telegram, tempel (paste) lalu kirim." : "⚠️ Username bot belum diatur (TELEGRAM_BOT_USERNAME di Vercel), jadi tombol belum bisa membuka Telegram. Untuk sementara pertanyaan hanya disalin — tempel di chat bot."} Jawaban di Telegram memakai data yang sama dengan halaman ini.</p>
       <p id="timSalin" class="tim-salin" aria-live="polite"></p>`;
     el.hidden = false;

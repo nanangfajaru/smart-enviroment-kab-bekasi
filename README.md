@@ -21,6 +21,10 @@ Semua API luar diambil **di server Vercel**. Dashboard dan agent hanya membaca e
 | `/api/skenario` | Katalog skenario simulasi (`?sim=<id>` di endpoint mana pun) | – | – |
 | `/api/sim-agent` | Status simulasi untuk AI Agent (GET); aktifkan/hentikan dengan POST + PIN (`SIM_PIN`) | Vercel Blob | – |
 
+## Agent dengan bot Telegram sendiri
+
+Setiap agent spesialis (Banyu, Semilir, Geni, Srengenge, Lindu) bisa dipasang sebagai profil Hermes terpisah dengan bot Telegram dan model sendiri. Lihat [`hermes-agents/README.md`](hermes-agents/README.md).
+
 ## Sumber data
 
 | Penyedia | Data | Situs |

@@ -1,0 +1,34 @@
+{
+  "jobs": [
+    {
+      "id": "lkapi",
+      "name": "titik-api-watchdog",
+      "schedule": "every 30m",
+      "script": "watchdog_titik_api.py",
+      "skills": [
+        "agent-titik-api"
+      ],
+      "enabled_toolsets": [
+        "lingkungan_titik_api",
+        "lingkungan_koordinator"
+      ],
+      "deliver": "telegram",
+      "prompt": "Kamu Agent Titik Api (Geni). Awali pesan dengan `🔥 Agent Titik Api (Geni)` dan tutup dengan baris `Tanya lanjut: /geni`. Watchdog mendeteksi titik api/asap baru (konteks: eskalasi/pulih). Ikuti skill agent-titik-api bagian peringatan, sertakan koordinat dan arah asap dari titik_api_status. Cek angin di lingkungan_kecamatan untuk arah sebaran asap. Tulis satu pesan untuk grup petugas.\nFORMAT WAJIB: baris pertama menyebut JENIS KEJADIAN dengan kata sehari-hari dan statusnya, contoh `🔥 KEBAKARAN LAHAN / TITIK API – <STATUS> di <kecamatan>`. Baris kedua menyebut pengirim (`— <Agent Bidang> (<Nama>)`). Jangan memakai judul umum seperti 'Pembaruan status' atau 'Laporan agent'."
+    },
+    {
+      "id": "genisimweb",
+      "name": "simulasi-watchdog",
+      "schedule": "every 1m",
+      "script": "watchdog_simulasi.py",
+      "skills": [
+        "agent-titik-api"
+      ],
+      "enabled_toolsets": [
+        "lingkungan_titik_api",
+        "lingkungan_koordinator"
+      ],
+      "deliver": "telegram",
+      "prompt": "Kamu Agent Titik Api (Geni). Konteks berasal dari simulasi yang diaktifkan dari website. Tulis SATU pesan untuk grup petugas. Baris pertama: `🧪 [SIMULASI – bukan kejadian nyata] 🔥 KEBAKARAN LAHAN – <STATUS> …` berdasarkan hasilWatchdog (kecamatan, angka penting), lalu 1–2 tindakan bidangmu, lalu satu baris `Cek uji:` terhadap SIMULASI.harapan yang terkait bidangmu. Jangan kirim siaran publik."
+    }
+  ]
+}

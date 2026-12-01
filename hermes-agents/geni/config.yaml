@@ -1,0 +1,23 @@
+# Profil Hermes: Agent Titik Api – Smart Environment Kabupaten Bekasi (bot Telegram & model sendiri)
+# Model BEBAS: jalankan `<alias> model`. Model tidak diatur di sini supaya pilihan Anda tidak tertimpa saat update.
+
+plugins:
+  enabled:
+    - lingkungan
+  entries:
+    siaga_banjir:
+      settings:
+        inject_status: false
+    lingkungan:
+      settings:
+        inject_status: false
+
+terminal:
+  env_passthrough:
+    - SMARTENV_BASE_URL
+    - SIAGA_BASE_URL
+    - SIAGA_ALARM_MIN
+    - SIAGA_COOLDOWN_JAM
+    - LINGKUNGAN_MIN_UDARA
+    - LINGKUNGAN_MIN_TITIK_API
+    - LINGKUNGAN_MIN_CUACA_EKSTREM

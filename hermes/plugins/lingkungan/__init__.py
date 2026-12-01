@@ -86,10 +86,13 @@ def _cmd_simulasi(raw_args: str) -> str:
 
 
 def register(ctx):
+    boleh = core.TOOLSET_PERAN[core.peran()]  # profil agent terpisah hanya memegang tool bidangnya
     for toolset, name, handler, desc, props, req in tools.TOOLS:
+        if boleh is not None and toolset not in boleh and name != "lingkungan_sumber":
+            continue
         schema = {"name": name, "description": desc, "parameters": {"type": "object", "properties": props, "required": req}}
         ctx.register_tool(name=name, toolset=toolset, schema=schema, handler=handler)
-    if ctx.get_config("inject_status", default=True):
+    if core.peran() == "koordinator" and ctx.get_config("inject_status", default=True):
         ctx.register_hook("pre_llm_call", _on_pre_llm_call)
     ctx.register_command("lingkungan", handler=_cmd, description="Indeks lingkungan terpadu Kab. Bekasi (tanpa AI)", args_hint="[kecamatan]")
     ctx.register_command("simulasi", handler=_cmd_simulasi, description="Mode uji pemicu agent dengan skenario bahaya buatan",

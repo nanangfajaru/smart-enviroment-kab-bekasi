@@ -28,6 +28,13 @@ WATCHDOG = {  # skrip → nama agent untuk pesan gabungan
 }
 
 
+# Profil agent terpisah hanya menjalankan watchdog bidangnya; Koordinator menjalankan semua untuk ringkasan.
+SKRIP_PERAN = {"banyu": "watchdog_siaga.py", "semilir": "watchdog_udara.py", "geni": "watchdog_titik_api.py",
+               "srengenge": "watchdog_cuaca.py", "lindu": "watchdog_gempa.py"}
+if core.peran() in SKRIP_PERAN:
+    WATCHDOG = {SKRIP_PERAN[core.peran()]: WATCHDOG[SKRIP_PERAN[core.peran()]]}
+
+
 def state_path() -> Path:
     return core.sim_path().with_name("sim_web_terakhir.json")
 
@@ -62,6 +69,9 @@ def main() -> None:
                 ctx = dict(g.get("context") or {})
                 ctx.pop("SIMULASI", None)
                 hasil[nama] = ctx
+        if core.peran() != "koordinator" and not hasil:  # agent terpisah: diam bila bidangnya tidak berubah
+            print(json.dumps({"wakeAgent": False, "reason": "bidang ini tidak terdampak skenario"}))
+            return
         print(json.dumps({"wakeAgent": True, "context": {
             "SIMULASI": core.sim_info(core.sim_aktif()),
             "jenis": "mulai",
@@ -75,6 +85,9 @@ def main() -> None:
     if not st.get("aktif") and lama.get("aktif") and not st.get("_error"):
         core.sim_bersihkan_alarm()
         state_path().write_text(json.dumps({**lama, "aktif": False}), encoding="utf-8")
+        if core.peran() != "koordinator":  # pesan "selesai" cukup dari Koordinator
+            print(json.dumps({"wakeAgent": False, "reason": "simulasi selesai"}))
+            return
         print(json.dumps({"wakeAgent": True, "context": {
             "jenis": "selesai", "skenario": {"id": lama.get("id")},
             "catatan": "Simulasi dari website sudah dihentikan/kedaluwarsa. Agent kembali memakai data live; alarm uji dibersihkan.",

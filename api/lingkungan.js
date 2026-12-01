@@ -29,7 +29,10 @@ export default async function handler(req, res) {
       const st = await SimAgent.baca();
       res.setHeader("Cache-Control", "s-maxage=10");
       res.setHeader("Access-Control-Allow-Origin", "*");
-      return tolak(200, { modul: "sim-agent", ...st, bot: (process.env.TELEGRAM_BOT_USERNAME || "").replace(/^@/, "") || null });
+      const u = (k) => (process.env[k] || "").replace(/^@/, "").trim() || null;
+      const bots = { koordinator: u("TELEGRAM_BOT_USERNAME"), banyu: u("TELEGRAM_BOT_BANYU"), semilir: u("TELEGRAM_BOT_SEMILIR"),
+        geni: u("TELEGRAM_BOT_GENI"), srengenge: u("TELEGRAM_BOT_SRENGENGE"), lindu: u("TELEGRAM_BOT_LINDU") };
+      return tolak(200, { modul: "sim-agent", ...st, bot: bots.koordinator, bots });
     } catch (e) {
       return fail(res, e);
     }

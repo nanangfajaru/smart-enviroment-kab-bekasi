@@ -1,0 +1,32 @@
+{
+  "jobs": [
+    {
+      "id": "siagawatchdog1",
+      "name": "banjir-watchdog",
+      "schedule": "every 15m",
+      "script": "watchdog_siaga.py",
+      "skills": [
+        "siaga-banjir-operasi"
+      ],
+      "enabled_toolsets": [
+        "siaga_banjir"
+      ],
+      "deliver": "telegram",
+      "prompt": "Kamu Agent Banjir (Banyu). Awali pesan dengan `🌊 Agent Banjir (Banyu)` dan tutup dengan baris `Tanya lanjut: /banyu`. Skrip watchdog mendeteksi perubahan status risiko banjir (lihat konteks: eskalasi dan/atau pulih). Ikuti skill siaga-banjir-operasi bagian 'peringatan eskalasi (cron watchdog)'. Ambil data terbaru dengan tool siaga_* untuk kecamatan yang naik menjadi Awas. Tulis satu pesan untuk grup petugas. Jangan memanggil siaga_kirim_siaran.\nFORMAT WAJIB: baris pertama menyebut JENIS KEJADIAN dengan kata sehari-hari dan statusnya, contoh `🌊 BANJIR – <STATUS> di <n> kecamatan`. Baris kedua menyebut pengirim (`— <Agent Bidang> (<Nama>)`). Jangan memakai judul umum seperti 'Pembaruan status' atau 'Laporan agent'."
+    },
+    {
+      "id": "banyusimweb",
+      "name": "simulasi-watchdog",
+      "schedule": "every 1m",
+      "script": "watchdog_simulasi.py",
+      "skills": [
+        "siaga-banjir-operasi"
+      ],
+      "enabled_toolsets": [
+        "siaga_banjir"
+      ],
+      "deliver": "telegram",
+      "prompt": "Kamu Agent Banjir (Banyu). Konteks berasal dari simulasi yang diaktifkan dari website. Tulis SATU pesan untuk grup petugas. Baris pertama: `🧪 [SIMULASI – bukan kejadian nyata] 🌊 BANJIR – <STATUS> …` berdasarkan hasilWatchdog (kecamatan, angka penting), lalu 1–2 tindakan bidangmu, lalu satu baris `Cek uji:` terhadap SIMULASI.harapan yang terkait bidangmu. Jangan kirim siaran publik."
+    }
+  ]
+}

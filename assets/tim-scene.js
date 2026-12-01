@@ -74,7 +74,7 @@
     return `<line x1="${x}" y1="${y}" x2="${x - 14}" y2="${y + 36}" style="animation-delay:${(Math.random() * 0.8).toFixed(2)}s"/>`;
   }).join("");
 
-  let D = {}, INFO = {}, BOT = null, PILIH = null;
+  let D = {}, INFO = {}, BOT = null, BOTS = {}, PILIH = null;
   const HAZ = { banyu: "banjir", semilir: "udara", geni: "api", srengenge: "cuaca", lindu: "gempa", koordinator: "terpadu" };
 
   async function ambil(path) {
@@ -85,6 +85,7 @@
     const [indeks, gempa, sa] = await Promise.all([ambil("api/indeks" + SIM), ambil("api/gempa" + SIM), ambil("api/sim-agent")]);
     D = { indeks, gempa };
     BOT = sa?.bot || null;
+    BOTS = sa?.bots || {};
     INFO = info(D);
     const dunia = $("dDunia");
     for (const [id, h] of Object.entries(HAZ)) {
@@ -111,7 +112,7 @@
     PILIH = id;
     document.querySelectorAll(".tokoh").forEach((t) => t.classList.toggle("dipilih", t.dataset.id === id));
     const el = $("dDetail");
-    detail(el, id, INFO[id], BOT, NAMA[id]);
+    detail(el, id, INFO[id], BOT, NAMA[id], id !== "koordinator" ? BOTS[id] : null);
     if (!el.querySelector(".d-tutup")) el.insertAdjacentHTML("afterbegin", `<button type="button" class="d-tutup" aria-label="Tutup">×</button>`);
     el.querySelector(".d-tutup").onclick = () => { el.hidden = true; PILIH = null; document.querySelectorAll(".tokoh").forEach((t) => t.classList.remove("dipilih")); };
   }

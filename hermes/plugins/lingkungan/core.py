@@ -282,6 +282,26 @@ def profil_home() -> Path:
     return Path(__file__).resolve().parents[2]
 
 
+# Peran profil: "koordinator" (semua tool) atau satu agent spesialis bila profil dipasang sebagai bot terpisah.
+TOOLSET_PERAN = {
+    "koordinator": None,  # None = semua
+    "banyu": set(),  # tool banjir ada di plugin siaga_banjir
+    "semilir": {"lingkungan_udara"},
+    "geni": {"lingkungan_titik_api"},
+    "srengenge": {"lingkungan_cuaca"},
+    "lindu": {"lingkungan_gempa"},
+}
+
+
+def peran() -> str:
+    """Isi file peran.txt di folder profil (dikirim paket profil agent); default koordinator."""
+    try:
+        p = (profil_home() / "peran.txt").read_text(encoding="utf-8").strip().lower()
+        return p if p in TOOLSET_PERAN else "koordinator"
+    except OSError:
+        return "koordinator"
+
+
 def db_path() -> Path:
     p = Path(os.environ["LINGKUNGAN_DB_PATH"]) if os.environ.get("LINGKUNGAN_DB_PATH") else profil_home() / "plugin-data" / "lingkungan" / "riwayat.db"
     p.parent.mkdir(parents=True, exist_ok=True)
