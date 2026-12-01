@@ -15,22 +15,6 @@
       ],
       "deliver": "telegram",
       "prompt": "Kamu Agent Cuaca Ekstrem (Sinar). Awali pesan dengan `⛈️ Agent Cuaca Ekstrem (Sinar)` dan tutup dengan baris `Tanya lanjut: /sinar`. Watchdog mendeteksi cuaca ekstrem ≥ Siaga (konteks). Ikuti skill agent-cuaca-ekstrem bagian peringatan; jika hujan 6 jam ≥50 mm jalankan siaga_skenario untuk dampak banjir. Tulis satu pesan untuk grup petugas.\nFORMAT WAJIB: baris pertama menyebut JENIS KEJADIAN dengan kata sehari-hari dan statusnya, contoh `⛈️ CUACA BURUK – <STATUS>: <hujan sangat lebat / angin kencang / panas ekstrem / badai petir> di <kecamatan>`. Baris kedua menyebut pengirim (`— <Agent Bidang> (<Nama>)`). Jangan memakai judul umum seperti 'Pembaruan status' atau 'Laporan agent'."
-    },
-    {
-      "id": "sinarsimweb",
-      "name": "simulasi-watchdog",
-      "schedule": "every 1m",
-      "script": "watchdog_simulasi.py",
-      "skills": [
-        "agent-cuaca-ekstrem"
-      ],
-      "enabled_toolsets": [
-        "lingkungan_cuaca",
-        "lingkungan_koordinator",
-        "siaga_banjir"
-      ],
-      "deliver": "telegram",
-      "prompt": "Kamu Agent Cuaca Ekstrem (Sinar). Konteks berasal dari simulasi yang diaktifkan dari website. Tulis SATU pesan untuk grup petugas. Baris pertama: `🧪 [SIMULASI – bukan kejadian nyata] ⛈️ CUACA BURUK – <STATUS> …` berdasarkan hasilWatchdog (kecamatan, angka penting), lalu 1–2 tindakan bidangmu, lalu satu baris `Cek uji:` terhadap SIMULASI.harapan yang terkait bidangmu. Jangan kirim siaran publik."
     }
   ]
 }

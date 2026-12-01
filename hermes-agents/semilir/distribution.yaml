@@ -26,4 +26,3 @@ distribution_owned:
 - skills/lingkungan/agent-udara
 - skills/lingkungan/DESCRIPTION.md
 - scripts/watchdog_udara.py
-- scripts/watchdog_simulasi.py

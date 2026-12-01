@@ -136,7 +136,16 @@ def sim_web(ttl: int = 30) -> dict:
 
 
 def sim_aktif() -> dict | None:
-    """Skenario uji aktif: dari /simulasi (file lokal) atau, bila tidak ada, dari website (tombol "Kirim ke AI Agent")."""
+    """Skenario uji aktif: diteruskan Aang saat rapat (env LINGKUNGAN_SIM_PAKSA), dari /simulasi (file lokal),
+    atau dari website (tombol "Kirim ke AI Agent")."""
+    paksa = os.environ.get("LINGKUNGAN_SIM_PAKSA")
+    if paksa:
+        try:
+            s = json.loads(paksa)
+            if datetime.fromisoformat(s["sampai"].replace("Z", "+00:00")) > sekarang():
+                return s
+        except (ValueError, KeyError):
+            pass
     p = sim_path()
     try:
         s = json.loads(p.read_text(encoding="utf-8"))

@@ -146,7 +146,7 @@ export function udara(sim = null) {
       };
     });
     return {
-      modul: "udara", simulasi: infoSim(sim), sumberData: SUMBER["udara"], diperbarui: new Date().toISOString(), ok: Array.isArray(om),
+      modul: "udara", sumberData: SUMBER["udara"], diperbarui: new Date().toISOString(), ok: Array.isArray(om),
       error: Array.isArray(om) ? null : om.error,
       sumber: {
         model: "Open-Meteo Air Quality (CAMS global, resolusi ±45 km, prakiraan 5 hari, diperbarui 2×/hari)",
@@ -200,7 +200,7 @@ export function cuacaEkstrem(sim = null) {
       };
     });
     return {
-      modul: "cuaca-ekstrem", simulasi: infoSim(sim), sumberData: SUMBER["cuaca-ekstrem"], diperbarui: new Date().toISOString(), ok: true,
+      modul: "cuaca-ekstrem", sumberData: SUMBER["cuaca-ekstrem"], diperbarui: new Date().toISOString(), ok: true,
       sumber: "Open-Meteo Forecast (model cuaca terbaik untuk lokasi, per jam)",
       ambang: "Suhu terasa ≥42°C +1, ≥46°C +2 · hembusan angin ≥45 km/jam +1, ≥60 +2 · hujan ≥10 mm/jam +1, ≥20 +2 (kategori BMKG lebat/sangat lebat) · badai petir +1 bila ada faktor lain. Status: 1–2 Waspada, 3–4 Siaga, ≥5 Awas. UV ≥11 ditampilkan sebagai informasi.",
       kecamatan,
@@ -224,7 +224,7 @@ export function titikApi(sim = null) {
     const key = process.env.FIRMS_MAP_KEY;
     if (!key && !sim?.api) {
       return {
-        modul: "titik-api", simulasi: infoSim(sim), sumberData: SUMBER["titik-api"], diperbarui: new Date().toISOString(), ok: false, perluKunci: "FIRMS_MAP_KEY",
+        modul: "titik-api", sumberData: SUMBER["titik-api"], diperbarui: new Date().toISOString(), ok: false, perluKunci: "FIRMS_MAP_KEY",
         sumber: "NASA FIRMS (MODIS & VIIRS, near real-time ±3 jam)", catatan: "Data titik api belum aktif: isi FIRMS_MAP_KEY di Environment Variables Vercel.",
         titik: [], kecamatan: KECAMATAN.map((k) => ({ id: k.id, nama: k.nama, lat: k.lat, lon: k.lon, status: "normal", jumlah24Jam: 0, faktor: [] })),
       };
@@ -278,7 +278,7 @@ export function titikApi(sim = null) {
       return { id: k.id, nama: k.nama, lat: k.lat, lon: k.lon, status, jumlah24Jam: di.length, frp24Jam: frp, faktor };
     });
     return {
-      modul: "titik-api", simulasi: infoSim(sim), sumberData: SUMBER["titik-api"], diperbarui: new Date().toISOString(), ok: true,
+      modul: "titik-api", sumberData: SUMBER["titik-api"], diperbarui: new Date().toISOString(), ok: true,
       sumber: "NASA FIRMS (MODIS & VIIRS S-NPP/NOAA-20/NOAA-21, near real-time ±3 jam setelah satelit melintas) + arah angin Open-Meteo",
       catatan: (key ? "" : "FIRMS belum aktif: hanya titik simulasi. ") + "Satelit melintas beberapa kali sehari, jadi titik api tidak terpantau terus-menerus. Penentuan kecamatan memakai titik pantau terdekat (≤7 km), bukan batas wilayah resmi.",
       galatSumber: hasil.filter((h) => h.error).map((h) => `${h.s}: ${h.error}`),
@@ -325,7 +325,7 @@ export function gempa(sim = null) {
     const status = maxStatus(...baru.map((g) => g.level), "normal");
     const relevan = baru.filter((g) => g.level !== "normal");
     return {
-      modul: "gempa", simulasi: infoSim(sim), sumberData: SUMBER["gempa"], diperbarui: new Date().toISOString(), ok: daftar.length > 0,
+      modul: "gempa", sumberData: SUMBER["gempa"], diperbarui: new Date().toISOString(), ok: daftar.length > 0,
       sumber: "BMKG data terbuka (autogempa, 15 gempa M5+, 15 gempa dirasakan)",
       aturan: "Awas: dirasakan ≥V MMI di Bekasi atau M≥6 ≤100 km. Siaga: dirasakan ≥III MMI, M≥5 ≤150 km, atau M≥6 ≤300 km. Waspada: dirasakan di Bekasi, M≥4 ≤150 km, atau M≥5 ≤300 km. Berlaku 24 jam sejak gempa.",
       statusKabupaten: status, terbaru: daftar[0] || null, relevan24Jam: relevan, daftar: daftar.slice(0, 20),
@@ -393,10 +393,10 @@ export async function indeks(req, sim = null) {
 }
 
 export const MODUL = {
-  udara: { fn: (req, sim) => udara(sim), maxAge: 1200 },
-  "titik-api": { fn: (req, sim) => titikApi(sim), maxAge: 600 },
-  "cuaca-ekstrem": { fn: (req, sim) => cuacaEkstrem(sim), maxAge: 900 },
-  gempa: { fn: (req, sim) => gempa(sim), maxAge: 90 },
+  udara: { fn: async (req, sim) => ({ ...(await udara(sim)), simulasi: infoSim(sim) }), maxAge: 1200 },
+  "titik-api": { fn: async (req, sim) => ({ ...(await titikApi(sim)), simulasi: infoSim(sim) }), maxAge: 600 },
+  "cuaca-ekstrem": { fn: async (req, sim) => ({ ...(await cuacaEkstrem(sim)), simulasi: infoSim(sim) }), maxAge: 900 },
+  gempa: { fn: async (req, sim) => ({ ...(await gempa(sim)), simulasi: infoSim(sim) }), maxAge: 90 },
   indeks: { fn: (req, sim) => indeks(req, sim), maxAge: 600 },
   skenario: { fn: () => katalog(), maxAge: 3600 },
   sumber: { fn: () => ({ modul: "sumber", ket: "Situs sumber data yang dibaca server website ini. Semua angka di dashboard & AI Agent berasal dari sini.", ...SUMBER }), maxAge: 86400 },

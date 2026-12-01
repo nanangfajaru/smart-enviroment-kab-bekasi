@@ -474,6 +474,13 @@ def evaluasi(hari: int = 90, hanya_terverifikasi: bool = True) -> dict:
 
 def sim_aktif() -> dict | None:
     """Skenario uji yang sedang aktif (file dibagi dengan plugin lingkungan), atau None."""
+    if os.environ.get("LINGKUNGAN_SIM_PAKSA"):  # diteruskan Aang saat rapat simulasi
+        try:
+            s = json.loads(os.environ["LINGKUNGAN_SIM_PAKSA"])
+            if datetime.fromisoformat(s["sampai"].replace("Z", "+00:00")) > sekarang_wib():
+                return s
+        except (ValueError, KeyError):
+            pass
     p = Path(os.environ["LINGKUNGAN_SIM_PATH"]) if os.environ.get("LINGKUNGAN_SIM_PATH") else hermes_home() / "plugin-data" / "lingkungan" / "simulasi.json"
     try:
         s = json.loads(p.read_text(encoding="utf-8"))

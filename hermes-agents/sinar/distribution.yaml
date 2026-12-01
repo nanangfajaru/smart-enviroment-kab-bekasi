@@ -26,4 +26,3 @@ distribution_owned:
 - skills/lingkungan/agent-cuaca-ekstrem
 - skills/lingkungan/DESCRIPTION.md
 - scripts/watchdog_cuaca.py
-- scripts/watchdog_simulasi.py

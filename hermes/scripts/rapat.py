@@ -69,9 +69,12 @@ def profil_agen(aid: str) -> tuple[str, dict] | None:
     return None
 
 
+SIM_ENV: dict = {}
+
+
 def tanya(profil: str, prompt: str) -> str:
     try:
-        o = subprocess.run([HERMES, "-p", profil, "-z", prompt], capture_output=True, text=True, timeout=240)
+        o = subprocess.run([HERMES, "-p", profil, "-z", prompt], capture_output=True, text=True, timeout=240, env={**os.environ, **SIM_ENV})
         teks = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", o.stdout).strip()
         return teks or f"(tidak ada jawaban; kode {o.returncode})"
     except Exception as e:  # noqa: BLE001
@@ -130,6 +133,8 @@ def jalan(a) -> None:
         return
     ix = core.ambil("indeks", ttl=60)
     sim = core.sim_aktif()
+    if sim:  # teruskan skenario ke profil agent agar tool mereka membaca data simulasi yang sama
+        SIM_ENV["LINGKUNGAN_SIM_PAKSA"] = json.dumps({k: sim.get(k) for k in ("id", "nama", "ket", "harapan", "banjir", "simid", "mulai", "sampai")})
     peserta = [p for p in (a.peserta.split(",") if a.peserta else pilih_peserta(a.topik, ix)) if p in AGEN]
     k = max(1, min(len(peserta), (max(a.maks, 3) - 1) // 2))
     peserta = peserta[:k]

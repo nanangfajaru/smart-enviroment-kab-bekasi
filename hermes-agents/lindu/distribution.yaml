@@ -26,4 +26,3 @@ distribution_owned:
 - skills/lingkungan/agent-gempa
 - skills/lingkungan/DESCRIPTION.md
 - scripts/watchdog_gempa.py
-- scripts/watchdog_simulasi.py

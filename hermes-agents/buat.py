@@ -4,7 +4,7 @@
     python3 hermes-agents/buat.py      # menulis hermes-agents/<agent>/
 
 Setiap paket berisi: SOUL.md (persona agent), config.yaml, peran.txt, plugin, skill bidangnya, watchdog bidangnya,
-dan jadwal cron (watchdog bidang + simulasi dari website). Installer Hermes menolak symlink, jadi file disalin.
+dan jadwal cron watchdog bidangnya (simulasi dari website ditangani Aang). Installer Hermes menolak symlink, jadi file disalin.
 Jalankan ulang setiap kali isi folder hermes/ berubah, lalu commit hasilnya.
 """
 import json
@@ -132,17 +132,10 @@ def distribusi(aid: str, a: dict, owned: list[str]) -> str:
 
 
 def jobs(aid: str, a: dict) -> dict:
-    sumber = json.loads((SINI / "jobs_agent.json").read_text(encoding="utf-8"))["jobs"]  # watchdog per agent
-    job = next(j for j in sumber if j["name"] == a["job"])
-    sim = {
-        "id": f"{aid}simweb", "name": "simulasi-watchdog", "schedule": "every 1m", "script": "watchdog_simulasi.py",
-        "skills": [a["skill_utama"]], "enabled_toolsets": job["enabled_toolsets"], "deliver": "telegram",
-        "prompt": (f"Kamu {a['bidang']} ({aid.capitalize()}). Konteks berasal dari simulasi yang diaktifkan dari website. "
-                   f"Tulis SATU pesan untuk grup petugas. Baris pertama: `🧪 [SIMULASI – bukan kejadian nyata] {a['ikon']} {a['kejadian']} – <STATUS> …` "
-                   "berdasarkan hasilWatchdog (kecamatan, angka penting), lalu 1–2 tindakan bidangmu, lalu satu baris `Cek uji:` terhadap SIMULASI.harapan "
-                   "yang terkait bidangmu. Jangan kirim siaran publik."),
-    }
-    return {"jobs": [job, sim]}
+    # Hanya watchdog bidang. Simulasi dari website cukup dideteksi Aang (Koordinator), yang lalu memimpin rapat;
+    # saat itu Aang meneruskan skenario ke profil agent (LINGKUNGAN_SIM_PAKSA) sehingga jawaban agent memakai data simulasi.
+    sumber = json.loads((SINI / "jobs_agent.json").read_text(encoding="utf-8"))["jobs"]
+    return {"jobs": [next(j for j in sumber if j["name"] == a["job"])]}
 
 
 def salin(src: Path, dst: Path) -> None:
@@ -166,7 +159,7 @@ def buat(aid: str, a: dict) -> None:
         kat = sk.split("/")[0]
         if "/" in sk and (SUMBER / "skills" / kat / "DESCRIPTION.md").exists() and not (out / "skills" / kat / "DESCRIPTION.md").exists():
             salin(SUMBER / "skills" / kat / "DESCRIPTION.md", out / "skills" / kat / "DESCRIPTION.md"); owned.append(f"skills/{kat}/DESCRIPTION.md")
-    for sc in a["skrip"] + ["watchdog_simulasi.py"]:
+    for sc in a["skrip"]:
         salin(SUMBER / "scripts" / sc, out / "scripts" / sc); owned.append(f"scripts/{sc}")
     (out / "SOUL.md").write_text(soul(aid, a), encoding="utf-8")
     (out / "config.yaml").write_text(config(a), encoding="utf-8")

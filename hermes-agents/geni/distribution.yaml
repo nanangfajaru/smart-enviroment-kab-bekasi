@@ -26,4 +26,3 @@ distribution_owned:
 - skills/lingkungan/agent-titik-api
 - skills/lingkungan/DESCRIPTION.md
 - scripts/watchdog_titik_api.py
-- scripts/watchdog_simulasi.py

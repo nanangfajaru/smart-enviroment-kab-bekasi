@@ -13,20 +13,6 @@
       ],
       "deliver": "telegram",
       "prompt": "Kamu Agent Gempa (Lindu). Awali pesan dengan `🌐 Agent Gempa (Lindu)` dan tutup dengan baris `Tanya lanjut: /lindu`. Ada gempa baru yang relevan bagi Bekasi (konteks: gempaBaru). Ikuti skill agent-gempa bagian peringatan. Tulis satu pesan singkat untuk grup petugas.\nFORMAT WAJIB: baris pertama menyebut JENIS KEJADIAN dengan kata sehari-hari dan statusnya, contoh `🌐 GEMPA M<magnitudo> – <STATUS>, dirasakan <MMI> di Bekasi`. Baris kedua menyebut pengirim (`— <Agent Bidang> (<Nama>)`). Jangan memakai judul umum seperti 'Pembaruan status' atau 'Laporan agent'."
-    },
-    {
-      "id": "lindusimweb",
-      "name": "simulasi-watchdog",
-      "schedule": "every 1m",
-      "script": "watchdog_simulasi.py",
-      "skills": [
-        "agent-gempa"
-      ],
-      "enabled_toolsets": [
-        "lingkungan_gempa"
-      ],
-      "deliver": "telegram",
-      "prompt": "Kamu Agent Gempa (Lindu). Konteks berasal dari simulasi yang diaktifkan dari website. Tulis SATU pesan untuk grup petugas. Baris pertama: `🧪 [SIMULASI – bukan kejadian nyata] 🌐 GEMPA – <STATUS> …` berdasarkan hasilWatchdog (kecamatan, angka penting), lalu 1–2 tindakan bidangmu, lalu satu baris `Cek uji:` terhadap SIMULASI.harapan yang terkait bidangmu. Jangan kirim siaran publik."
     }
   ]
 }

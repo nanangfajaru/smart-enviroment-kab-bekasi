@@ -4,14 +4,14 @@ Folder ini berisi paket profil Hermes untuk 5 agent spesialis. Setiap agent puny
 
 | Agent | Profil / perintah | Tool | Jadwal |
 |---|---|---|---|
-| Agent Banjir (Banyu) | `smartenv-banyu` | `siaga_*` | banjir-watchdog 15 m + simulasi-watchdog 1 m |
-| Agent Kualitas Udara (Semilir) | `smartenv-semilir` | `udara_status` | udara-watchdog 1 j + simulasi-watchdog |
-| Agent Titik Api (Geni) | `smartenv-geni` | `titik_api_status` | titik-api-watchdog 30 m + simulasi-watchdog |
-| Agent Cuaca Ekstrem (Sinar) | `smartenv-sinar` | `cuaca_ekstrem_status` | cuaca-watchdog 30 m + simulasi-watchdog |
-| Agent Gempa (Lindu) | `smartenv-lindu` | `gempa_terkini` | gempa-watchdog 5 m + simulasi-watchdog |
+| Agent Banjir (Banyu) | `smartenv-banyu` | `siaga_*` | banjir-watchdog 15 m |
+| Agent Kualitas Udara (Semilir) | `smartenv-semilir` | `udara_status` | udara-watchdog 1 j |
+| Agent Titik Api (Geni) | `smartenv-geni` | `titik_api_status` | titik-api-watchdog 30 m |
+| Agent Cuaca Ekstrem (Sinar) | `smartenv-sinar` | `cuaca_ekstrem_status` | cuaca-watchdog 30 m |
+| Agent Gempa (Lindu) | `smartenv-lindu` | `gempa_terkini` | gempa-watchdog 5 m |
 | Koordinator | `smart-environment-bekasi` | indeks, kecamatan, riwayat, sumber (+ semua untuk delegasi) | koordinator-watchdog 30 m, briefing 06.00, outlook 17.00, laporan Senin 07.00, simulasi-watchdog |
 
-Peran profil ditentukan file `peran.txt`: plugin `lingkungan` hanya mendaftarkan tool bidang agent itu. Simulasi dari website: bot agent hanya bicara bila bidangnya terdampak; Koordinator mengirim ringkasan dan pesan "selesai".
+Peran profil ditentukan file `peran.txt`: plugin `lingkungan` hanya mendaftarkan tool bidang agent itu. Simulasi dari website cukup dideteksi satu cron di Aang (`simulasi-watchdog`); Aang memimpin rapat dan meneruskan skenario ke tiap agent, jadi jawaban agent di rapat memakai data simulasi.
 
 ## Pasang (di VPS)
 1. Buat 5 bot di @BotFather (`/newbot`), lalu `/setprivacy` → Disable untuk tiap bot, dan masukkan semuanya ke grup petugas.
@@ -28,7 +28,7 @@ Peran profil ditentukan file `peran.txt`: plugin `lingkungan` hanya mendaftarkan
    bash hermes-agents/siapkan.sh sinar
    bash hermes-agents/siapkan.sh lindu
    ```
-4. Untuk tiap agent: `smartenv-<agent> model`, `smartenv-<agent> gateway setup` (Telegram), `gateway install`, `gateway start`, lalu `cron resume` kedua jadwalnya.
+4. Untuk tiap agent: `smartenv-<agent> model`, `smartenv-<agent> gateway setup` (Telegram), `gateway install`, `gateway start`, lalu `cron resume` jadwal bidangnya.
 5. Di website (Vercel → Environment Variables), isi username bot agar karakter di Dunia Tim Agent membuka bot masing-masing: `TELEGRAM_BOT_BANYU`, `TELEGRAM_BOT_SEMILIR`, `TELEGRAM_BOT_GENI`, `TELEGRAM_BOT_SINAR`, `TELEGRAM_BOT_LINDU` (tanpa @), lalu Redeploy.
 
 ## Memperbarui

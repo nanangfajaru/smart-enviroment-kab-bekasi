@@ -33,4 +33,3 @@ distribution_owned:
 - plugins/lingkungan
 - skills/siaga-banjir
 - scripts/watchdog_siaga.py
-- scripts/watchdog_simulasi.py

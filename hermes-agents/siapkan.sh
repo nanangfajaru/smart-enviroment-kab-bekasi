@@ -43,7 +43,7 @@ Selesai memasang $P. Lanjutkan:
   $P model                 # pilih model untuk agent ini
   $P gateway setup         # pilih Telegram
   $P gateway install && $P gateway start
-  $P cron list             # 2 jadwal (masih pause)
-  $P cron resume <nama-job>   # untuk tiap jadwal di daftar
+  $P cron list             # 1 jadwal bidang (masih pause)
+  $P cron resume <nama-job>   # jadwal bidang dari daftar di atas
 Uji: chat pribadi ke bot $A di Telegram.
 EOF
