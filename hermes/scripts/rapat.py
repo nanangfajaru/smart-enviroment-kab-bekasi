@@ -104,7 +104,8 @@ def pilih_peserta(topik: str, ix: dict) -> list[str]:
     rek = ix.get("rekapPerBahaya") or {}
     aktif = sorted(((r.get("awas", 0) * 100 + r.get("siaga", 0) * 10 + r.get("waspada", 0), b) for b, r in rek.items()), reverse=True)
     pilih = [BAHAYA_KE_AGEN[b] for skor, b in aktif if skor > 0 and b in BAHAYA_KE_AGEN]
-    return pilih or ["banyu", "sinar"]
+    urutan = pilih + [x for x in ["banyu", "sinar", "semilir", "geni", "lindu"] if x not in pilih]
+    return urutan  # topik umum ("kondisi hari ini"): semua agent melapor, yang bahayanya aktif lebih dulu
 
 
 def kunci_path() -> Path:
@@ -144,7 +145,7 @@ def jalan(a) -> None:
     if sim:  # teruskan skenario ke profil agent agar tool mereka membaca data simulasi yang sama
         SIM_ENV["LINGKUNGAN_SIM_PAKSA"] = json.dumps({k: sim.get(k) for k in ("id", "nama", "ket", "harapan", "banjir", "simid", "mulai", "sampai")})
     peserta = [p for p in (a.peserta.split(",") if a.peserta else pilih_peserta(a.pertanyaan or a.topik, ix)) if p in AGEN]
-    k = max(1, min(len(peserta), 3 if a.mode == "tanya" else (max(a.maks, 3) - 1) // 2))
+    k = max(1, min(len(peserta), 3 if a.mode == "tanya" else max(1, a.maks - 3)))
     peserta = peserta[:k]
     label_sim = "🧪 [SIMULASI – bukan kejadian nyata] " if sim else ""
     konteks_sim = (f"MODE SIMULASI AKTIF: skenario '{sim.get('nama')}'. Data adalah skenario uji, bukan kejadian nyata. "
@@ -197,20 +198,23 @@ def jalan(a) -> None:
 
     dasar = (f"Rapat singkat tim AI Agent Smart Environment Kabupaten Bekasi di grup Telegram petugas. Topik: {a.topik}. {konteks_sim}"
              f"Peserta: {', '.join(nama(p) for p in peserta)}. Data hanya dari tool/website pusat data.")
-    ucap(None, f"{dasar}\nKamu Aang (Koordinator) memimpin. Tulis pembuka 1–2 kalimat lalu ajukan SATU pertanyaan spesifik kepada {nama(peserta[0])}. "
-               "Maksimal 300 karakter, gaya obrolan, tanpa salam panjang, tanpa daftar.")
-    for i, p in enumerate(peserta):
-        ucap(p, f"{dasar}\nTranskrip sejauh ini:\n" + "\n".join(transkrip[-6:]) +
-             f"\nKamu {nama(p)} ({AGEN[p][3]}). Jawab pertanyaan terakhir Aang untukmu dengan angka dari tool-mu, gaya obrolan rekan kerja, 1–3 kalimat (maks 350 karakter), sebut angka terpenting saja. "
-             "Sebut kecamatan dan status bila relevan.")
-        if i + 1 < len(peserta):
-            ucap(None, f"{dasar}\nTranskrip:\n" + "\n".join(transkrip[-6:]) +
-                 f"\nKamu Aang. Tanggapi singkat jawaban {nama(p)} (1 kalimat), lalu ajukan SATU pertanyaan kepada {nama(peserta[i + 1])} "
-                 "yang mengaitkan bidangnya dengan temuan sebelumnya. Maksimal 300 karakter, gaya obrolan.")
+    ucap(None, f"{dasar}\nKamu Aang (Koordinator) memimpin rapat. Buka 1–2 kalimat: sebut topik, lalu minta {', '.join(nama(p) for p in peserta)} "
+               "melaporkan kondisi bidangnya bergiliran. Maks 280 karakter, gaya obrolan, tanpa daftar.")
+    for i, p in enumerate(peserta):  # laporan bergiliran; yang belakangan boleh menyambung rekan
+        sambung = ("\nLaporan rekan sebelumnya:\n" + "\n".join(transkrip[1:]) +
+                   "\nBila terkait, sambungkan dengan menyebut nama rekan (mis. 'Nyambung dengan Banyu, …').") if i else ""
+        ucap(p, f"{dasar}{sambung}\nKamu {nama(p)} ({AGEN[p][3]}). Laporkan kondisi bidangmu SAAT INI dari tool: status, kecamatan terdampak, "
+                "dan prakiraan singkat. 1–3 kalimat (maks 320 karakter), gaya obrolan, tanpa salam. Bila aman, katakan aman dengan satu angka pendukung.")
+    if len(peserta) >= 2:  # satu tanggapan silang agar terasa diskusi
+        p = peserta[0]
+        ucap(p, f"{dasar}\nObrolan sejauh ini:\n" + "\n".join(transkrip) +
+                f"\nKamu {nama(p)}. Tanggapi singkat laporan rekan (sebut namanya): kaitkan dengan bidangmu atau beri satu saran praktis. "
+                "1–2 kalimat, maks 220 karakter, jangan mengulang angkamu.")
     ucap(None, f"{dasar}\nTranskrip lengkap:\n" + "\n".join(transkrip) +
-         "\nKamu Aang. Tutup rapat: kesimpulan 1–2 kalimat, lalu 3 tindakan prioritas, masing-masing satu baris pendek, dengan dinas penanggung jawab (BPBD, DLH, Dinkes, Damkar, Dishub, Camat). "
+         "\nKamu Aang. Tutup rapat: terima kasih singkat ke tim, kesimpulan 1–2 kalimat, lalu maksimal 3 tindakan prioritas (satu baris pendek masing-masing, "
+         "dengan dinas penanggung jawab: BPBD, DLH, Dinkes, Damkar, Dishub, Camat). Bila semua aman, cukup kesimpulan + satu hal yang dipantau. "
          + ("Tambahkan satu baris 'Cek uji:' yang membandingkan hasil rapat dengan harapan uji. " if sim else "")
-         + "Maksimal 700 karakter. Jangan kirim siaran publik.")
+         + "Maks 650 karakter. Jangan kirim siaran publik.")
     print(json.dumps({"ok": True, "topik": a.topik, "sumber": a.sumber, "peserta": peserta, "pesan": terkirim}, ensure_ascii=False))
 
 

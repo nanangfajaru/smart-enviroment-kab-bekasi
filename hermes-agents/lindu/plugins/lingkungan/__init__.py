@@ -11,12 +11,14 @@ membaca data skenario dari website (?sim=), memakai alarm terpisah, dan menandai
 from __future__ import annotations
 
 import logging
+import re
 import time
 
 from . import core, tools
 
 logger = logging.getLogger(__name__)
 _terakhir: dict[str, str] = {}
+_SISIP = True  # sisipkan konteks indeks (config inject_status)
 _snap: tuple[float, str, str] | None = None
 
 
@@ -37,7 +39,33 @@ def _teks() -> str | None:
     return t
 
 
-def _on_pre_llm_call(session_id: str = "", **kwargs):
+_NIAT_RAPAT = re.compile(r"(?i)(\b(rapatkan|rapatin|diskusikan|diskusiin|musyawarahkan)\b|\b(ajak|kumpulkan|panggil)\s+(tim|semua|agent)\b"
+                         r"|\b(ayo|yuk|mulai|adakan|bikin|buat|tolong|minta|coba|gelar)\s+(rapat|meeting|diskusi)\b|^\W*(aang\W+)?(rapat|meeting|diskusi)\b)")
+_SISA = re.compile(r"(?i)\b(aang|koordinator|tolong|dong|ya|yuk|ayo|coba|mulai|adakan|bikin|buat|rapat(kan|in)?|meeting|diskusi(kan|in)?|"
+                   r"musyawarah(kan)?|ajak|kumpulkan|tim|soal|tentang|mengenai|bahas)\b[,.!?]*")
+
+
+def _rapat_langsung(pesan: str) -> dict | None:
+    """'Aang, rapatkan kondisi hari ini' → rapat dimulai deterministik (tanpa bergantung model memanggil tool)."""
+    if not pesan or pesan.lstrip().startswith("/") or not _NIAT_RAPAT.search(pesan):
+        return None
+    topik = re.sub(r"\s+", " ", _SISA.sub(" ", pesan)).strip(" ,.!?-") or "kondisi lingkungan hari ini"
+    if not core.mulai_rapat(topik[:120], None, "manual"):
+        return None
+    return {"action": "block", "message": f"🧭 Koordinator (Aang):\nOke, saya kumpulkan tim sekarang untuk membahas {topik}. "
+                                          "Tiap agent melapor bergiliran di grup, nanti saya tutup dengan kesimpulan."}
+
+
+def _on_pre_llm_call(session_id: str = "", user_message: str = "", **kwargs):
+    if core.peran() == "koordinator":
+        try:
+            r = _rapat_langsung(user_message or "")
+            if r:
+                return r
+        except Exception as e:  # noqa: BLE001
+            logger.warning("lingkungan: rapat langsung gagal: %s", e)
+    if not _SISIP:
+        return None
     try:
         t = _teks()
     except Exception as e:
@@ -102,7 +130,9 @@ def register(ctx):
             continue
         schema = {"name": name, "description": desc, "parameters": {"type": "object", "properties": props, "required": req}}
         ctx.register_tool(name=name, toolset=toolset, schema=schema, handler=handler)
-    if core.peran() == "koordinator" and ctx.get_config("inject_status", default=True):
+    if core.peran() == "koordinator":
+        global _SISIP
+        _SISIP = bool(ctx.get_config("inject_status", default=True))
         ctx.register_hook("pre_llm_call", _on_pre_llm_call)
     ctx.register_command("lingkungan", handler=_cmd, description="Indeks lingkungan terpadu Kab. Bekasi (tanpa AI)", args_hint="[kecamatan]")
     if core.peran() == "koordinator":
