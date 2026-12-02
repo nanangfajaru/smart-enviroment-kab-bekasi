@@ -219,11 +219,10 @@ function renderKPI(kec) {
     <div class="kpi main" style="background:${color(st)};${st === "waspada" ? "color:#111" : ""}">
       <div class="k">Status Kabupaten</div><div class="v">${LABEL[st]}</div>
       <div class="d">${st === "normal" ? "semua kecamatan aman" : `tertinggi: ${worst.nama}`}</div></div>
-    <div class="kpi"><div class="k">Kecamatan siaga/awas</div><div class="v">${nSiaga}<small style="font-size:14px;color:var(--muted)"> / 23</small></div><div class="d">${nWaspada} kecamatan waspada</div></div>
-    <div class="kpi"><div class="k">${T ? "Hujan sehari sebelumnya" : "Hujan 24 jam terakhir"}</div><div class="v">${fmt(maxLalu.hujan24Lalu)} mm</div><div class="d">tertinggi di ${maxLalu.nama}</div></div>
-    <div class="kpi"><div class="k">${T ? "Hujan pada tanggal itu" : "Prakiraan hujan 24 jam"}</div><div class="v">${fmt(Math.max(maxDepan.hujan24Depan || 0, maxDepan.hujan24DepanBmkg || 0))} mm</div><div class="d">tertinggi di ${maxDepan.nama}</div></div>
+    <div class="kpi"><div class="k">Kecamatan siaga/awas</div><div class="v">${nSiaga}<small style="font-size:14px;color:var(--muted)"> / 23</small></div><div class="d">${nWaspada} waspada${T ? "" : ` · ${pd} peringatan BMKG · ${lap} laporan warga`}</div></div>
+    <div class="kpi"><div class="k">${T ? "Hujan sehari sebelumnya" : "Hujan 24 jam terakhir"}</div><div class="v">${fmt(maxLalu.hujan24Lalu)} mm</div><div class="d">tertinggi di ${maxLalu.nama} · ${T ? "pada tanggal itu" : "prakiraan 24 jam"} ${fmt(Math.max(maxDepan.hujan24Depan || 0, maxDepan.hujan24DepanBmkg || 0))} mm (${maxDepan.nama})</div></div>
     <div class="kpi"><div class="k">${T ? "Pasang laut tertinggi (tanggal itu)" : "Pasang laut tertinggi 24 jam"}</div><div class="v">${lt ? fmt(sl.nilai, 2) : "–"} <small style="font-size:13px">m</small> ${lt ? badge(sl.status) : ""}</div><div class="d">${lt ? `pukul ${lt.puncak24.waktu.slice(11, 16).replace(":", ".")} · batas rob ${fmt(lt.ambang.p90, 2)} m` : (V().laut?.laut?.alasan || "data belum tersedia")}</div></div>
-    <div class="kpi"><div class="k">Peringatan & laporan</div><div class="v">${T ? "–" : `${pd} · ${lap}`}</div><div class="d">${T ? "tidak tersedia untuk simulasi" : "peringatan dini BMKG · laporan warga"}</div></div>`;
+`;
 }
 
 function renderMap(kec) {

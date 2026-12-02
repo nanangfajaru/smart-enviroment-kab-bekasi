@@ -301,17 +301,21 @@
       kpi("Gempa terbaru", t ? `M${fmt(t.magnitudo)}` : "–", t ? `${esc(t.tanggal)} ${esc(t.jam)} · ${fmt(t.jarakKeBekasiKm, 0)} km dari Bekasi` : "") +
       kpi("Terdekat dalam daftar", list.length ? `${fmt(Math.min(...list.map((g) => g.jarakKeBekasiKm)), 0)} km` : "–", list.length ? esc(list.reduce((a, b) => (b.jarakKeBekasiKm < a.jarakKeBekasiKm ? b : a)).wilayah).slice(0, 60) : "") +
       kpi("Terakhir dirasakan di Bekasi", dirasakan ? `${dirasakan.mmiBekasi} MMI` : "–", dirasakan ? `${esc(dirasakan.tanggal)} · M${fmt(dirasakan.magnitudo)}` : "tidak ada dalam daftar terbaru");
-    const lyr = peta("gempa", { pusat: [-6.25, 107.13], zoom: 6 });
+    const lyr = peta("gempa", { pusat: [-6.25, 107.13], zoom: 8 });
     if (lyr) {
       L.circleMarker([-6.25, 107.13], { radius: 7, color: "#0b3d66", weight: 3, fillColor: "#fff", fillOpacity: 1 }).bindTooltip("Kabupaten Bekasi", { permanent: true, direction: "right" }).addTo(lyr);
       for (const g of list) {
         L.circle([g.lat, g.lon], { radius: 2000 * Math.pow(2, g.magnitudo - 3), color: css("--" + (g.umurJam <= 24 ? g.level : "normal")) || "#888", weight: 1, fillOpacity: g.umurJam <= 24 ? 0.45 : 0.15 })
           .bindPopup(`<h3>M${fmt(g.magnitudo)} · ${esc(g.tanggal)} ${esc(g.jam)}</h3>${esc(g.wilayah)}<br>Kedalaman ${esc(g.kedalaman)} · ${fmt(g.jarakKeBekasiKm, 0)} km dari Bekasi${g.dirasakan ? `<br>Dirasakan: ${esc(g.dirasakan)}` : ""}${g.potensi ? `<br>${esc(g.potensi)}` : ""}`).addTo(lyr);
       }
-      const dekat = list.filter((g) => g.jarakKeBekasiKm <= 600);
-      if (dekat.length) maps.gempa.fitBounds(L.latLngBounds([[-6.25, 107.13], ...dekat.map((g) => [g.lat, g.lon])]).pad(0.3), { maxZoom: 8 });
+      // fokus Jawa bagian barat: gempa ≤250 km dari Bekasi; tanpa gempa dekat tetap di sekitar Bekasi
+      const dekat = list.filter((g) => g.jarakKeBekasiKm <= 250);
+      if (dekat.length) {
+        maps.gempa.fitBounds(L.latLngBounds([[-6.25, 107.13], ...dekat.map((g) => [g.lat, g.lon])]).pad(0.15), { maxZoom: 9 });
+        if (maps.gempa.getZoom() < 7) maps.gempa.setZoom(7);
+      } else maps.gempa.setView([-6.25, 107.13], 8);
     }
-    $("gempa-mapnote").textContent = "Lingkaran = pusat gempa (ukuran = magnitudo; warna = status bila dalam 24 jam). Titik biru = Kabupaten Bekasi. Peta difokuskan pada gempa ≤600 km.";
+    $("gempa-mapnote").textContent = "Lingkaran = pusat gempa (ukuran = magnitudo; warna = status bila dalam 24 jam). Titik biru = Kabupaten Bekasi. Peta difokuskan pada gempa ≤250 km; geser/zoom keluar untuk melihat gempa yang lebih jauh.";
     $("gempa-side").innerHTML = list.slice(0, 6).map((g) => `<div class="item ${rank(g.level) && g.umurJam <= 24 ? "hit" : ""}">
       <h4>M${fmt(g.magnitudo)} · ${fmt(g.jarakKeBekasiKm, 0)} km ${g.umurJam <= 24 && rank(g.level) ? badge(g.level) : ""}</h4>
       <div class="meta">${esc(g.tanggal)} ${esc(g.jam)} · ${esc(g.wilayah)}</div>${g.dirasakan ? `<div class="meta">Dirasakan: ${esc(g.dirasakan)}${g.mmiBekasi ? ` · <b>Bekasi ${g.mmiBekasi} MMI</b>` : ""}</div>` : ""}</div>`).join("") || `<div class="empty">Data gempa belum tersedia.</div>`;
