@@ -44,6 +44,7 @@ code { font-size: 12px; background: #eef2f6; padding: 1px 5px; border-radius: 4p
 
 /* simulation */
 .simbar { background: #fff; border-bottom: 1px solid var(--line); }
+.simbar[hidden] { display: none !important; }
 .simbar.on { background: #fff7e6; border-bottom-color: #f1c66b; }
 .sim-row { display: flex; align-items: center; gap: 20px; padding-top: 10px; padding-bottom: 10px; flex-wrap: wrap; font-size: 14px; }
 .sim-ctl { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }

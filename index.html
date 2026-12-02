@@ -74,7 +74,7 @@
   </div>
 
   <div class="panel" id="p-banjir" data-tab="banjir" role="tabpanel" aria-labelledby="t-banjir" hidden>
-  <div class="simbar" id="simbar">
+  <div class="simbar" id="simbar" hidden><!-- simulasi khusus banjir dimatikan; dipakai diam-diam oleh simulasi global (tombol "Simulasi skenario") -->
     <div class="wrap sim-row">
       <div class="seg" role="group" aria-label="Mode tampilan">
         <button type="button" data-mode="live" aria-pressed="true">Live</button>
@@ -185,7 +185,7 @@
       <li><b>Dataran rendah</b> (elevasi ≤5 m) +1, hanya jika ada faktor lain.</li>
     </ul>
     <p class="status-key" id="statusKey"></p>
-    <p><b>Simulasi tanggal</b> memakai prakiraan Open-Meteo (s.d. 15 hari ke depan) atau arsip reanalisis ERA5 (sejak 2019) untuk hujan, model GloFAS untuk debit sungai, dan model pasang surut SMOC untuk muka laut (tersedia sejak 23 Nov 2022 s.d. 8 hari ke depan). Peringatan dini BMKG dan laporan warga tidak ikut dihitung dalam simulasi. Data model global cenderung lebih rendah dari curah hujan lokal yang ekstrem, terutama untuk banjir kiriman dari hulu.</p>
+    <p><b>Simulasi</b> tab ini mengikuti simulasi global (tombol "Simulasi skenario" di atas): skenario banjir menaikkan hujan, debit sungai, dan muka laut lalu status dihitung dengan rumus yang sama.</p>
     <p class="muted">Dashboard ini bersifat informatif untuk tugas Smart City dan bukan penetapan status bencana resmi. Status resmi ditetapkan oleh BPBD Kabupaten Bekasi.</p>
   </section>
 
