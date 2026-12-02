@@ -120,6 +120,7 @@ def main() -> None:
     ap.add_argument("--maks", type=int, default=int(os.environ.get("RAPAT_MAKS_PESAN", "10")))
     ap.add_argument("--mode", choices=["rapat", "tanya"], default="rapat")
     ap.add_argument("--pertanyaan", default="")
+    ap.add_argument("--tanpa-pembuka", action="store_true", help="pembuka sudah dikirim Aang sebagai balasan chat")
     a = ap.parse_args()
 
     kp = kunci_path()
@@ -198,8 +199,11 @@ def jalan(a) -> None:
 
     dasar = (f"Rapat singkat tim AI Agent Smart Environment Kabupaten Bekasi di grup Telegram petugas. Topik: {a.topik}. {konteks_sim}"
              f"Peserta: {', '.join(nama(p) for p in peserta)}. Data hanya dari tool/website pusat data.")
-    ucap(None, f"{dasar}\nKamu Aang (Koordinator) memimpin rapat. Buka 1–2 kalimat: sebut topik, lalu minta {', '.join(nama(p) for p in peserta)} "
-               "melaporkan kondisi bidangnya bergiliran. Maks 280 karakter, gaya obrolan, tanpa daftar.")
+    if a.tanpa_pembuka:
+        transkrip.append(f"🧭 Koordinator (Aang): Baik, tim — kita bahas {a.topik}. Silakan laporkan kondisi bidang masing-masing.")
+    else:
+        ucap(None, f"{dasar}\nKamu Aang (Koordinator) memimpin rapat. Buka 1–2 kalimat: sebut topik, lalu minta {', '.join(nama(p) for p in peserta)} "
+                   "melaporkan kondisi bidangnya. Maks 280 karakter, gaya obrolan, tanpa daftar, jangan menjelaskan urutan giliran atau proses.")
     for i, p in enumerate(peserta):  # laporan bergiliran; yang belakangan boleh menyambung rekan
         sambung = ("\nLaporan rekan sebelumnya:\n" + "\n".join(transkrip[1:]) +
                    "\nBila terkait, sambungkan dengan menyebut nama rekan (mis. 'Nyambung dengan Banyu, …').") if i else ""

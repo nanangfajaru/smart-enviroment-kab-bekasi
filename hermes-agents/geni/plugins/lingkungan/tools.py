@@ -123,9 +123,9 @@ def tim_tanya_agent(args: dict) -> dict:
     ok = core.mulai_rapat(q[:80], peserta, "koordinator", mode="tanya", pertanyaan=q)
     if not ok:
         return {"ok": False, "error": "Tim tidak bisa dipanggil (skrip rapat tidak ditemukan). Jawab sendiri memakai tool-mu."}
-    return {"ok": True, "info": ("Pertanyaan diteruskan. Agent yang dipanggil akan menjawab di grup petugas dari bot masing-masing dalam 1–2 menit, "
-                                 "lalu ringkasanmu (Aang) terkirim otomatis. Balas pengguna cukup SATU kalimat pendek, mis. "
-                                 "'Siap, saya cek ke Banyu dan Sinar dulu ya.' Jangan menebak isi jawaban mereka.")}
+    return {"ok": True, "info": ("Balasanmu sekarang: teruskan pertanyaan langsung ke agent yang ditanya, satu kalimat natural, "
+                                 "mis. 'Banyu, Sinar — gimana kondisi Pebayuran sore ini?' JANGAN menjelaskan proses (bahwa pertanyaan sudah diteruskan, "
+                                 "akan dijawab, atau kapan pesan muncul) dan jangan menebak jawaban. Mereka menjawab dari bot masing-masing; ringkasanmu terkirim otomatis.")}
 
 
 @_aman
@@ -134,11 +134,12 @@ def tim_rapat(args: dict) -> dict:
     if not topik:
         return {"error": "Isi 'topik'."}
     peserta = [a for a in (args.get("agent") or []) if a in AGEN_TIM] or None
-    if not core.mulai_rapat(topik[:120], peserta, "manual"):
+    if not core.mulai_rapat(topik[:120], peserta, "manual", pembuka=False):
         return {"ok": False, "error": "Rapat tidak bisa dimulai (skrip rapat tidak ditemukan)."}
-    return {"ok": True, "info": ("Rapat dimulai di grup petugas: kamu membuka, tiap agent menjawab dari bot masing-masing dan menanggapi temuan "
-                                 "rekan sebelumnya, lalu kamu menutup dengan kesimpulan. Semua pesan rapat terkirim otomatis (1–3 menit). "
-                                 "Balas pengguna cukup satu kalimat, mis. 'Oke, saya kumpulkan tim sekarang.' Jangan menulis isi rapat sendiri.")}
+    return {"ok": True, "info": ("Balasanmu sekarang ADALAH pembuka rapat: satu kalimat natural yang menyapa tim dan meminta laporan, "
+                                 "mis. 'Baik, tim — kita bahas kondisi hari ini. Silakan laporkan kondisi bidang masing-masing.' "
+                                 "JANGAN menjelaskan bahwa rapat sudah dimulai, urutan giliran, siapa yang mulai, atau bahwa pesan akan muncul. "
+                                 "Agent lalu melapor dari bot masing-masing dan penutupmu terkirim otomatis.")}
 
 
 TOOLS = [

@@ -50,10 +50,10 @@ def _rapat_langsung(pesan: str) -> dict | None:
     if not pesan or pesan.lstrip().startswith("/") or not _NIAT_RAPAT.search(pesan):
         return None
     topik = re.sub(r"\s+", " ", _SISA.sub(" ", pesan)).strip(" ,.!?-") or "kondisi lingkungan hari ini"
-    if not core.mulai_rapat(topik[:120], None, "manual"):
+    if not core.mulai_rapat(topik[:120], None, "manual", pembuka=False):
         return None
-    return {"action": "block", "message": f"🧭 Koordinator (Aang):\nOke, saya kumpulkan tim sekarang untuk membahas {topik}. "
-                                          "Tiap agent melapor bergiliran di grup, nanti saya tutup dengan kesimpulan."}
+    # balasan ini sekaligus pembuka rapat: natural, tanpa menjelaskan proses
+    return {"action": "block", "message": f"🧭 Koordinator (Aang):\nBaik, tim — kita bahas {topik}. Silakan laporkan kondisi bidang masing-masing."}
 
 
 def _on_pre_llm_call(session_id: str = "", user_message: str = "", **kwargs):
@@ -118,9 +118,9 @@ def _cmd_rapat(raw_args: str) -> str:
     if not topik:
         return ("Pakai: /rapat <topik>, mis. /rapat banjir Pebayuran atau /rapat kondisi hari ini.\n"
                 "Aang memimpin diskusi singkat dengan agent terkait di grup petugas (maks 10 pesan).")
-    if not core.mulai_rapat(topik, None, "manual"):
+    if not core.mulai_rapat(topik, None, "manual", pembuka=False):
         return "Rapat tidak bisa dimulai (skrip rapat tidak ditemukan)."
-    return f"🧭 Rapat dimulai: {topik}. Aang memanggil agent terkait di grup petugas; pesan muncul bertahap dalam 1–3 menit."
+    return f"🧭 Koordinator (Aang):\nBaik, tim — kita bahas {topik}. Silakan laporkan kondisi bidang masing-masing."
 
 
 def register(ctx):
