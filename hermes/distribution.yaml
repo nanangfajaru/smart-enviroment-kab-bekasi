@@ -55,5 +55,6 @@ distribution_owned:
 - scripts/watchdog_koordinator.py
 - scripts/watchdog_simulasi.py
 - scripts/rapat.py
+- scripts/kirim_aktivitas.py
 - cron/jobs.json
 - distribution.yaml

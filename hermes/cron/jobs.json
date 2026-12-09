@@ -77,6 +77,18 @@
       ],
       "deliver": "telegram",
       "prompt": "Kamu Aang, Koordinator tim Smart Environment Kabupaten Bekasi. Konteks berasal dari watchdog simulasi website.\nJika jenis = \"mulai\": tulis SATU pesan untuk grup petugas. Baris pertama: `🧪 [SIMULASI – bukan kejadian nyata]` diikuti daftar JENIS KEJADIAN yang terdeteksi dengan kata sehari-hari, mis. `Banjir + Cuaca buruk + Gempa + Udara tidak sehat`. Lalu satu bagian per agent di hasilWatchdog. Judul bagian menyebut kejadian dan statusnya, lalu pengirimnya, contoh `🌊 BANJIR – AWAS di 9 kecamatan (Agent Banjir · Banyu)`, `⛈️ CUACA BURUK – AWAS: hujan 30 mm/jam & angin 65 km/jam (Agent Cuaca Ekstrem · Sinar)`, `🌫️ UDARA TIDAK SEHAT – WASPADA (Agent Kualitas Udara · Semilir)`, `🔥 KEBAKARAN LAHAN – SIAGA (Agent Titik Api · Geni)`, `🌐 GEMPA M5,4 – SIAGA (Agent Gempa · Lindu)`, `🧭 BAHAYA GANDA (Koordinator · Aang)`. Isi tiap bagian: ringkas kecamatan yang naik status, angka penting, dan 1–2 tindakan. Ikon: 🌊 Banjir, 🌫️ Kualitas Udara, 🔥 Titik Api, ⛈️ Cuaca Ekstrem, 🌐 Gempa, 🧭 Koordinator (Aang). Sebutkan agent yang tidak berubah status dalam satu baris. Tutup dengan `Cek uji:` yang membandingkan hasil dengan daftar SIMULASI.harapan (✅/❌ per butir), lalu baris `Detail: /banyu /semilir /geni /sinar /lindu` (hanya agent yang relevan). Jangan memanggil tool kecuali perlu angka tambahan; jangan kirim siaran publik.\nJika jenis = \"selesai\": kirim satu baris `🧪 Simulasi <id> selesai – agent kembali memakai data live.`"
+    },
+    {
+      "id": "lkaktiv",
+      "name": "aktivitas-sinkron",
+      "schedule": "every 10m",
+      "script": "kirim_aktivitas.py",
+      "deliver": "telegram",
+      "prompt": "(Tidak pernah dipakai: skrip ini selalu wakeAgent=false.) Rangkuman aktivitas tim dikirim ke website untuk halaman Laporan Tim.",
+      "skills": [],
+      "enabled_toolsets": [
+        "lingkungan_koordinator"
+      ]
     }
   ]
 }

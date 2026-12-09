@@ -1,12 +1,13 @@
 // Satu fungsi serverless untuk semua modul lingkungan (hemat kuota 12 fungsi Vercel Hobby).
 // URL publik (lihat rewrites di vercel.json):
-//   /api/udara  /api/titik-api  /api/cuaca-ekstrem  /api/gempa  /api/indeks  /api/skenario  /api/sumber  /api/sim-agent
+//   /api/udara  /api/titik-api  /api/cuaca-ekstrem  /api/gempa  /api/indeks  /api/skenario  /api/sumber  /api/sim-agent  /api/aktivitas-agent
 // atau langsung /api/lingkungan?modul=<nama>
 // Simulasi: tambahkan ?sim=<id skenario>[&simid=<penanda aktivasi>] (lihat /api/skenario).
 import { send, fail } from "./_lib.js";
 import { MODUL, bacaSim } from "./_lingkungan.js";
 import { SKENARIO } from "./_skenario.js";
 import * as SimAgent from "./_simagent.js";
+import * as Aktivitas from "./_aktivitas.js";
 
 export const config = { maxDuration: 60 };
 
@@ -33,6 +34,21 @@ export default async function handler(req, res) {
       const bots = { koordinator: u("TELEGRAM_BOT_USERNAME"), banyu: u("TELEGRAM_BOT_BANYU"), semilir: u("TELEGRAM_BOT_SEMILIR"),
         geni: u("TELEGRAM_BOT_GENI"), sinar: u("TELEGRAM_BOT_SINAR"), lindu: u("TELEGRAM_BOT_LINDU") };
       return tolak(200, { modul: "sim-agent", ...st, bot: bots.koordinator, bots });
+    } catch (e) {
+      return fail(res, e);
+    }
+  }
+  // Laporan Tim Agent: GET rangkuman aktivitas 7 hari, POST dari VPS (Authorization: Bearer AKTIVITAS_TOKEN).
+  if (nama === "aktivitas-agent") {
+    try {
+      if (req.method === "POST") {
+        res.setHeader("Cache-Control", "no-store");
+        const r = await Aktivitas.simpan(req.body, req.headers?.authorization);
+        return tolak(r.kode, r.isi);
+      }
+      res.setHeader("Cache-Control", "s-maxage=30, stale-while-revalidate=120");
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      return tolak(200, { modul: "aktivitas-agent", ...(await Aktivitas.baca()) });
     } catch (e) {
       return fail(res, e);
     }

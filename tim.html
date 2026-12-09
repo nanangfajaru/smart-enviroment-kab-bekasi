@@ -79,7 +79,39 @@
   </div>
   <aside id="dDetail" class="tim-detail d-detail" hidden></aside>
 </main>
+<section class="lap" id="lap" aria-labelledby="lapJudul">
+  <div class="lap-in">
+    <div class="lap-head">
+      <div><h2 id="lapJudul">Laporan Tim Agent</h2><p class="lap-sub">7 hari terakhir · laporan, keterlambatan, dan kejadian yang sudah terjadi</p></div>
+      <span class="lap-waktu" id="lapWaktu">memuat…</span>
+    </div>
+    <div id="lapKosong" class="lap-kosong" hidden></div>
+    <div id="lapIsi" hidden>
+      <p class="lap-ringkas" id="lapRingkas"></p>
+      <div class="lap-kpi" id="lapKpi"></div>
+      <div class="lap-grafik">
+        <figure class="lap-kartu">
+          <figcaption><b>Laporan per hari</b><span>peringatan + jawaban di rapat/tanya-tim, per agent</span></figcaption>
+          <div class="lap-legend" id="lapLegend"></div>
+          <div class="lap-chart"><canvas id="chLaporan" aria-label="Grafik batang bertumpuk jumlah laporan per hari per agent"></canvas></div>
+        </figure>
+        <figure class="lap-kartu">
+          <figcaption><b>Keterlambatan per agent</b><span>cek watchdog &gt; 1,5× jadwal · jawaban &gt; 2 menit · tidak menjawab</span></figcaption>
+          <div class="lap-chart"><canvas id="chTelat" aria-label="Grafik batang jumlah keterlambatan per agent"></canvas></div>
+        </figure>
+      </div>
+      <details class="lap-tabel"><summary>Lihat data grafik sebagai tabel</summary><div id="lapTabel"></div></details>
+      <h3>Rangkuman per agent</h3>
+      <div class="lap-agen" id="lapAgen"></div>
+      <h3>Yang sudah terjadi</h3>
+      <ol class="lap-linimasa" id="lapLini"></ol>
+      <button type="button" class="lap-semua" id="lapLiniSemua" hidden></button>
+    </div>
+  </div>
+</section>
+<script src="assets/vendor/chart.umd.min.js"></script>
 <script src="assets/tim.js"></script>
 <script src="assets/tim-scene.js"></script>
+<script src="assets/tim-laporan.js"></script>
 </body>
 </html>

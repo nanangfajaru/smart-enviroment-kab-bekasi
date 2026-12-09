@@ -33,6 +33,10 @@
       "destination": "/api/lingkungan?modul=sim-agent"
     },
     {
+      "source": "/api/aktivitas-agent",
+      "destination": "/api/lingkungan?modul=aktivitas-agent"
+    },
+    {
       "source": "/lingkungan",
       "destination": "/lingkungan.html"
     }

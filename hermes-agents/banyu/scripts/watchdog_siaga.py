@@ -20,6 +20,21 @@ sys.path.insert(0, str(HOME / "plugins" / "siaga_banjir"))
 
 import core  # noqa: E402
 
+sys.path.insert(0, str(HOME / "plugins" / "lingkungan"))
+try:
+    from aktivitas import catat_gerbang  # noqa: E402
+except ImportError:  # profil tanpa plugin lingkungan
+    def catat_gerbang(_baris):
+        pass
+
+
+import builtins  # noqa: E402
+
+
+def print(baris, *a, **k):  # noqa: A001 — setiap baris gerbang juga dicatat untuk Laporan Tim
+    catat_gerbang(baris)
+    builtins.print(baris, *a, **k)
+
 
 def main() -> None:
     d = core.ambil_semua()

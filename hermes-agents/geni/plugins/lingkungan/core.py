@@ -427,7 +427,13 @@ def gerbang(wake: bool, konteks: dict | None = None, alasan: str | None = None) 
         out["context"] = {"SIMULASI": sim, **konteks} if sim else konteks
     if alasan and not wake:
         out["reason"] = alasan[:200]
-    return json.dumps(out, ensure_ascii=False)
+    baris = json.dumps(out, ensure_ascii=False)
+    try:  # detak jantung & peringatan untuk halaman Laporan Tim (tak pernah menggagalkan watchdog)
+        from aktivitas import catat_gerbang
+    except ImportError:
+        from .aktivitas import catat_gerbang  # type: ignore
+    catat_gerbang(baris)
+    return baris
 
 
 # --------------------------------------------------------------------------- rapat agent (dipimpin Aang)

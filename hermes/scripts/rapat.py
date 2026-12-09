@@ -22,6 +22,7 @@ from pathlib import Path
 HOME = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HOME / "plugins" / "lingkungan"))
 import core  # noqa: E402
+import aktivitas  # noqa: E402
 
 AGEN = {
     "banyu": ("🌊", "Agent Banjir", "Banyu", "banjir, genangan, rob, debit sungai"),
@@ -156,6 +157,7 @@ def jalan(a) -> None:
     terkirim = []
 
     def ucap(aid: str | None, prompt: str):
+        mulai_t = time.time()
         if aid is None:
             ikon, bidang, nm = AANG
             teks = tanya(PROFIL_KOOR, prompt)
@@ -174,6 +176,20 @@ def jalan(a) -> None:
         ok = kirim(tok, chat, pesan)
         transkrip.append(f"{kepala} {isi}")
         terkirim.append({"oleh": aid or "aang", "ok": ok, "panjang": len(pesan), **({"lewat_aang": ALASAN[aid]} if aid in ALASAN else {})})
+        aktivitas.catat("jawab", agen=aid or "aang", home=HOME, mode=a.mode, durasi=round(time.time() - mulai_t, 1),
+                        gagal=teks.startswith(("(tidak ada jawaban", "(gagal menjawab")) or None,
+                        lewat_aang=(aid in ALASAN) or None, terkirim=ok, sim=bool(sim) or None)
+        hasil_akhir[0] = isi
+
+    hasil_akhir = [""]
+
+    def selesai(judul: str) -> None:
+        aktivitas.catat("rapat", agen="aang", home=HOME, mode=a.mode, sumber=a.sumber, judul=judul[:160],
+                        peserta=peserta, kesimpulan=hasil_akhir[0][:500], sim=bool(sim) or None)
+        try:  # kirim rangkuman terbaru ke website (diam bila belum diatur)
+            subprocess.run([sys.executable, str(HOME / "scripts" / "kirim_aktivitas.py")], capture_output=True, timeout=60)
+        except Exception:  # noqa: BLE001
+            pass
 
     if a.mode == "tanya":  # Aang meneruskan pertanyaan → tiap agent menjawab → Aang merangkum
         q = a.pertanyaan or a.topik
@@ -194,6 +210,7 @@ def jalan(a) -> None:
              "\nKamu Aang (Koordinator). Rangkum untuk petugas: kesimpulan 1–2 kalimat lintas bidang, lalu tindak lanjut/prioritas bila perlu "
              "(sebut dinas bila relevan). Maks 450 karakter, gaya obrolan, jangan mengulang angka satu per satu."
              + (" Tambahkan 'Cek uji:' singkat bila relevan." if sim else ""))
+        selesai(q)
         print(json.dumps({"ok": True, "mode": "tanya", "pertanyaan": q, "peserta": peserta, "pesan": terkirim}, ensure_ascii=False))
         return
 
@@ -219,6 +236,7 @@ def jalan(a) -> None:
          "dengan dinas penanggung jawab: BPBD, DLH, Dinkes, Damkar, Dishub, Camat). Bila semua aman, cukup kesimpulan + satu hal yang dipantau. "
          + ("Tambahkan satu baris 'Cek uji:' yang membandingkan hasil rapat dengan harapan uji. " if sim else "")
          + "Maks 650 karakter. Jangan kirim siaran publik.")
+    selesai(a.topik)
     print(json.dumps({"ok": True, "topik": a.topik, "sumber": a.sumber, "peserta": peserta, "pesan": terkirim}, ensure_ascii=False))
 
 
