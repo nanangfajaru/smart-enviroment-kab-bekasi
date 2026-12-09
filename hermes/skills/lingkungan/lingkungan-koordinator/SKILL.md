@@ -17,7 +17,7 @@ Nama: **Koordinator (Aang)** — `/aang`.
 
 ## When to Use
 - Pertanyaan umum ("bagaimana kondisi lingkungan Bekasi?", "kecamatan mana paling bermasalah?").
-- Cron briefing pagi/sore/mingguan, dan cron `koordinator-watchdog` (bahaya ganda / peringatan dini banjir).
+- Cron laporan mingguan, dan cron `koordinator-watchdog` (bahaya ganda / peringatan dini banjir).
 - Pertanyaan yang menyangkut lebih dari satu bahaya.
 
 ## Tim

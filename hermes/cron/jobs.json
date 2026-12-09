@@ -17,38 +17,6 @@
       "prompt": "Kamu Aang, Koordinator tim Smart Environment. Watchdog mendeteksi bahaya ganda di satu kecamatan dan/atau peringatan dini banjir (hujan ≥50 mm dalam 6 jam) (konteks). Ikuti skill lingkungan-koordinator bagian 'Format peringatan'. Untuk peringatan dini banjir, jalankan siaga_skenario dengan tambahan hujan tersebut. Tulis satu pesan terpadu berisi tindakan per dinas.\nFORMAT WAJIB: baris pertama menyebut JENIS KEJADIAN dengan kata sehari-hari dan statusnya, contoh `🧭 BAHAYA GANDA / PERINGATAN DINI BANJIR – <STATUS> di <kecamatan>`. Baris kedua menyebut pengirim (`— <Agent Bidang> (<Nama>)`). Jangan memakai judul umum seperti 'Pembaruan status' atau 'Laporan agent'."
     },
     {
-      "id": "lkbriefpagi",
-      "name": "koordinator-briefing-pagi",
-      "schedule": "0 6 * * *",
-      "timezone": "Asia/Jakarta",
-      "skills": [
-        "lingkungan-koordinator",
-        "siaga-briefing"
-      ],
-      "enabled_toolsets": [
-        "lingkungan_koordinator",
-        "siaga_banjir"
-      ],
-      "deliver": "telegram",
-      "prompt": "Kamu Aang, Koordinator tim. Awali pesan dengan `🧭 Koordinator (Aang)`.\nSebagai Koordinator, buat briefing pagi lingkungan terpadu Kabupaten Bekasi sesuai skill lingkungan-koordinator (format briefing pagi). Mulai dari lingkungan_indeks. Untuk banjir gunakan data siaga_*. Fokus prakiraan hari ini dan prioritas tindakan per dinas."
-    },
-    {
-      "id": "lkoutlook",
-      "name": "koordinator-outlook-malam",
-      "schedule": "0 17 * * *",
-      "timezone": "Asia/Jakarta",
-      "skills": [
-        "lingkungan-koordinator"
-      ],
-      "enabled_toolsets": [
-        "lingkungan_koordinator",
-        "lingkungan_cuaca",
-        "siaga_banjir"
-      ],
-      "deliver": "telegram",
-      "prompt": "Kamu Aang, Koordinator tim. Awali pesan dengan `🧭 Koordinator (Aang)`.\nSebagai Koordinator, buat outlook malam (maks 6 baris): bahaya yang perlu diwaspadai malam ini sampai besok pagi (hujan lebat & jamnya, pasang laut tertinggi, udara memburuk malam hari, angin kencang). Jika semua normal, cukup 2 baris."
-    },
-    {
       "id": "lkmingguan",
       "name": "koordinator-laporan-mingguan",
       "schedule": "0 7 * * 1",

@@ -17,7 +17,7 @@ Tim AI Agent berbasis [Hermes Agent](https://hermes-agent.nousresearch.com) (Nou
 
 Bicara langsung dengan satu agent: `/semilir kualitas udara Cibitung besok?` → dijawab "🌫️ Agent Kualitas Udara (Semilir): …". Tanpa pertanyaan (`/lindu`) agent memberi ringkasan statusnya. Chat biasa dijawab Koordinator.
 
-Jadwal Koordinator: briefing pagi 06.00, outlook malam 17.00, dan laporan mingguan Senin 07.00 WIB.
+Jadwal Koordinator: koordinator-watchdog (30 menit), simulasi-watchdog (1 menit), laporan mingguan Senin 07.00 WIB, dan aktivitas-sinkron (10 menit). Briefing pagi/sore tidak dijadwalkan (bisa diminta kapan saja lewat chat).
 
 ### Cara tim bekerja sama
 - **Peran terpisah.** Setiap watchdog menjalankan agent dengan toolset dan skill perannya sendiri. Contohnya, agent gempa hanya bisa memakai tool gempa.
@@ -62,8 +62,8 @@ hermes gateway status
 # 6. Jadwal dari distribusi terpasang PAUSE. Tinjau lalu aktifkan yang diinginkan:
 smartenv-aang cron list
 for j in banjir-watchdog udara-watchdog titik-api-watchdog cuaca-watchdog gempa-watchdog \
-         koordinator-watchdog koordinator-briefing-pagi \
-         koordinator-outlook-malam koordinator-laporan-mingguan; do
+         koordinator-watchdog simulasi-watchdog \
+         koordinator-laporan-mingguan aktivitas-sinkron; do
   smartenv-aang cron resume $j
 done
 ```

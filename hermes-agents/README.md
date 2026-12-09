@@ -9,7 +9,7 @@ Folder ini berisi paket profil Hermes untuk 5 agent spesialis. Setiap agent puny
 | Agent Titik Api (Geni) | `smartenv-geni` | `titik_api_status` | titik-api-watchdog 30 m |
 | Agent Cuaca Ekstrem (Sinar) | `smartenv-sinar` | `cuaca_ekstrem_status` | cuaca-watchdog 30 m |
 | Agent Gempa (Lindu) | `smartenv-lindu` | `gempa_terkini` | gempa-watchdog 5 m |
-| Koordinator | `smartenv-aang` | indeks, kecamatan, riwayat, sumber (+ semua untuk delegasi) | koordinator-watchdog 30 m, briefing 06.00, outlook 17.00, laporan Senin 07.00, simulasi-watchdog |
+| Koordinator | `smartenv-aang` | indeks, kecamatan, riwayat, sumber (+ semua untuk delegasi) | koordinator-watchdog 30 m, laporan Senin 07.00, simulasi-watchdog |
 
 Peran profil ditentukan file `peran.txt`: plugin `lingkungan` hanya mendaftarkan tool bidang agent itu. Simulasi dari website cukup dideteksi satu cron di Aang (`simulasi-watchdog`); Aang memimpin rapat dan meneruskan skenario ke tiap agent, jadi jawaban agent di rapat memakai data simulasi.
 
