@@ -46,7 +46,7 @@ def main() -> None:
 
     kec = core.nilai(d)  # + parameter banjir skenario bila /simulasi aktif
     waktu = core.simpan_snapshot(kec)
-    min_status = os.environ.get("SIAGA_ALARM_MIN", "siaga")
+    min_status = os.environ.get("SIAGA_ALARM_MIN", "waspada")
     if min_status not in core.STATUS:
         min_status = "siaga"
     ubah = core.deteksi_perubahan(kec, cooldown_jam=float(os.environ.get("SIAGA_COOLDOWN_JAM", "3")), min_status=min_status)

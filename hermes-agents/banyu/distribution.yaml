@@ -23,7 +23,7 @@ env_requires:
 - name: SIAGA_ALARM_MIN
   description: Status minimum pemicu peringatan banjir
   required: false
-  default: siaga
+  default: waspada
 distribution_owned:
 - SOUL.md
 - peran.txt

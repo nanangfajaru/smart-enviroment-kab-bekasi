@@ -37,7 +37,8 @@ MODUL = {  # nama modul → (endpoint, ttl cache detik)
 }
 NAMA_BAHAYA = {"banjir": "Banjir", "titikApi": "Titik api", "udara": "Kualitas udara", "cuacaEkstrem": "Cuaca ekstrem", "gempa": "Gempa"}
 # Ambang alarm watchdog per modul (bisa diubah lewat env LINGKUNGAN_MIN_<MODUL>, mis. LINGKUNGAN_MIN_UDARA=siaga)
-MIN_DEFAULT = {"udara": "waspada", "titik-api": "waspada", "cuaca-ekstrem": "siaga", "multi": "siaga", "dini-banjir": "siaga"}
+# Semua agent melapor mulai Waspada; rapat otomatis Aang (bahaya ganda / dini banjir) tetap mulai Siaga agar hemat.
+MIN_DEFAULT = {"udara": "waspada", "titik-api": "waspada", "cuaca-ekstrem": "waspada", "multi": "siaga", "dini-banjir": "siaga"}
 
 
 def rank(s: str | None) -> int:

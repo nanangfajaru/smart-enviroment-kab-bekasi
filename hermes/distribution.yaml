@@ -27,7 +27,7 @@ env_requires:
 - name: SIAGA_ALARM_MIN
   description: 'Status minimum yang memicu peringatan watchdog: waspada | siaga | awas'
   required: false
-  default: siaga
+  default: waspada
 - name: SIAGA_COOLDOWN_JAM
   description: Jeda minimum (jam) sebelum mengumumkan pemulihan, mencegah alarm naik-turun
   required: false
@@ -39,7 +39,7 @@ env_requires:
 - name: LINGKUNGAN_MIN_CUACA_EKSTREM
   description: Status minimum pemicu peringatan cuaca ekstrem
   required: false
-  default: siaga
+  default: waspada
 distribution_owned:
 - SOUL.md
 - skills/siaga-banjir

@@ -130,7 +130,7 @@ def distribusi(aid: str, a: dict, owned: list[str]) -> str:
     ]
     if aid == "banyu":
         env += [("SIAGA_PETUGAS_IDS", "ID petugas yang boleh verifikasi & siaran publik", None),
-                ("SIAGA_ALARM_MIN", "Status minimum pemicu peringatan banjir", "siaga")]
+                ("SIAGA_ALARM_MIN", "Status minimum pemicu peringatan banjir", "waspada")]
     baris = [f"name: smartenv-{aid}", f"version: {VERSI}",
              f"description: '{a['bidang']} ({aid.capitalize()}) – Smart Environment Kabupaten Bekasi: bot Telegram dan model sendiri, data dari website pusat data.'",
              "author: Smart Environment Kabupaten Bekasi", "license: MIT", "env_requires:"]
