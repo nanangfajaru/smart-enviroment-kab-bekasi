@@ -57,6 +57,21 @@
       "enabled_toolsets": [
         "lingkungan_koordinator"
       ]
+    },
+    {
+      "id": "lkprakiraan",
+      "name": "prakiraan-harian",
+      "schedule": "0 16 * * *",
+      "timezone": "Asia/Jakarta",
+      "script": "prakiraan_harian.py",
+      "skills": [
+        "lingkungan-koordinator"
+      ],
+      "enabled_toolsets": [
+        "lingkungan_koordinator"
+      ],
+      "deliver": "telegram",
+      "prompt": "Kamu Aang, Koordinator tim Smart Environment Kabupaten Bekasi. Konteks berisi PRAKIRAAN 3 hari (besok, lusa, 3 hari lagi) yang dihitung website dengan ambang yang sama dengan data live. Tulis SATU pesan outlook singkat untuk grup petugas.\nFORMAT: baris pertama `🔭 PRAKIRAAN 3 HARI – Kabupaten Bekasi`, baris kedua `— Koordinator (Aang)`. Lalu satu baris per hari: `<label>: <ikon status> <STATUS>` diikuti bahaya yang perlu diwaspadai beserta kecamatan utamanya (maks 3) dan alasannya dalam kata sehari-hari. Hari yang normal cukup ditulis 'aman/normal'. Tutup dengan 1–3 poin persiapan yang konkret untuk dinas terkait (BPBD, DLH, Damkar, Dinkes) hanya bila ada status ≥ Waspada, dan tautan dashboard dari konteks.\nATURAN: ikon 🟢 Normal, 🟡 Waspada, 🟠 Siaga, 🔴 Awas. Sebut bahwa ini prakiraan (makin jauh makin kurang pasti) dalam satu frasa pendek. Titik api = 'risiko kebakaran lahan' (bukan titik api terdeteksi). Gempa tidak dapat diprakirakan — jangan menebak. Jangan menulis narasi proses, jangan memanggil agent lain, jangan mengarang angka di luar konteks. Bila sebagian sumber tidak aktif, sebut singkat."
     }
   ]
 }

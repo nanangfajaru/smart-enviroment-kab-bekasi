@@ -126,7 +126,7 @@ def _cmd_rapat(raw_args: str) -> str:
 def register(ctx):
     boleh = core.TOOLSET_PERAN[core.peran()]  # profil agent terpisah hanya memegang tool bidangnya
     for toolset, name, handler, desc, props, req in tools.TOOLS:
-        if boleh is not None and toolset not in boleh and name != "lingkungan_sumber":
+        if boleh is not None and toolset not in boleh and name not in ("lingkungan_sumber", "lingkungan_prakiraan"):
             continue
         schema = {"name": name, "description": desc, "parameters": {"type": "object", "properties": props, "required": req}}
         ctx.register_tool(name=name, toolset=toolset, schema=schema, handler=handler)

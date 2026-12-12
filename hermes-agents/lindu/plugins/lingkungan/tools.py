@@ -111,6 +111,12 @@ def gempa_terkini(a):
     return {k: v for k, v in d.items() if k != "daftar"} | {"daftar": d.get("daftar", [])[:n]}
 
 
+@_aman
+def lingkungan_prakiraan(a):
+    hari = [int(h) for h in (a.get("hari") or [1, 2, 3]) if str(h).isdigit() and 1 <= int(h) <= 3] or [1, 2, 3]
+    return core.ringkas_prakiraan(hari, a.get("kecamatan") or None)
+
+
 AGEN_TIM = ["banyu", "semilir", "geni", "sinar", "lindu"]
 
 
@@ -179,6 +185,12 @@ TOOLS = [
      {"topik": {"type": "string", "description": "Topik rapat, mis. 'risiko banjir dan hujan lebat sore ini di Bekasi utara'"},
       "agent": {"type": "array", "items": {"type": "string", "enum": AGEN_TIM}, "description": "Opsional. Peserta (maks 4); kosongkan agar dipilih otomatis."}},
      ["topik"]),
+    ("lingkungan_koordinator", "lingkungan_prakiraan", lingkungan_prakiraan,
+     "PRAKIRAAN kondisi lingkungan 1–3 hari ke depan per hari (besok, lusa, 3 hari lagi): status banjir, kualitas udara, risiko kebakaran lahan, "
+     "dan cuaca ekstrem per kecamatan, dihitung website dengan ambang yang sama dengan data live. Pakai untuk pertanyaan 'besok/lusa/minggu ini gimana', "
+     "persiapan, dan outlook. Gempa tidak dapat diprakirakan.",
+     {"hari": {"type": "array", "items": {"type": "integer", "enum": [1, 2, 3]}, "description": "1 = besok, 2 = lusa, 3 = 3 hari lagi (default semua)"},
+      "kecamatan": {**_KEC, "description": "Opsional: batasi ke satu kecamatan"}}, []),
     ("lingkungan_koordinator", "lingkungan_sumber", lingkungan_sumber,
      "Daftar sumber data resmi yang dibaca website (penyedia, nama, alamat situs, endpoint API, kegunaan). Pakai saat pengguna bertanya 'datanya dari mana' atau saat laporan butuh rujukan.",
      {"modul": {"type": "string", "enum": ["indeks", "banjir", "udara", "titik-api", "cuaca-ekstrem", "gempa"], "description": "Bahaya yang ditanya (default indeks = semua)"}}, []),

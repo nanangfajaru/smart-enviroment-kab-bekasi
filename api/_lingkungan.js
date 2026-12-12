@@ -103,8 +103,7 @@ async function stasiunWaqi() {
 export function udara(sim = null) {
   return cache(sim?.udara ? `udara:${sim.id}` : "udara", 20 * 60e3, async () => {
     const vars = "pm2_5,pm10,ozone,nitrogen_dioxide,carbon_monoxide,us_aqi";
-    const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${LAT}&longitude=${LON}&hourly=${vars}&past_days=1&forecast_days=3&timezone=Asia%2FJakarta`;
-    let [om, st] = await cache("udara-mentah", 20 * 60e3, () => Promise.all([getJSON(url, 20000).then(arr).catch((e) => ({ error: String(e.message || e) })), stasiunWaqi()]));
+    let [om, st] = await cache("udara-mentah", 20 * 60e3, () => Promise.all([udaraModel(), stasiunWaqi()]));
     if (sim?.udara) [om, st] = simUdara(om, st, sim.udara);
     const now = jamWib();
     const kecamatan = KECAMATAN.map((k, i) => {
@@ -158,13 +157,45 @@ export function udara(sim = null) {
   });
 }
 
+
+// ======================================================================= DATA MENTAH BERSAMA (live & prakiraan)
+const HV = "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index";
+const CV = "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m";
+function cuacaMentah() {   // 3 hari lalu (untuk hari kering) + 4 hari ke depan (prakiraan s.d. H+3)
+  return cache("cuaca-mentah", 15 * 60e3, async () =>
+    arr(await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&hourly=${HV}&current=${CV}&past_days=3&forecast_days=4&timezone=Asia%2FJakarta`, 20000)));
+}
+function udaraModel() {
+  const vars = "pm2_5,pm10,ozone,nitrogen_dioxide,carbon_monoxide,us_aqi";
+  return getJSON(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${LAT}&longitude=${LON}&hourly=${vars}&past_days=1&forecast_days=4&timezone=Asia%2FJakarta`, 20000)
+    .then(arr).catch((e) => ({ error: String(e.message || e) }));
+}
+// Skor cuaca ekstrem untuk sekumpulan jam (24 jam ke depan untuk live, satu hari kalender untuk prakiraan).
+function nilaiCuaca(h, idx) {
+  const puncak = (key) => idx.reduce((b, j) => (h[key][j] != null && (!b || h[key][j] > b.nilai) ? { nilai: h[key][j], waktu: h.time[j] } : b), null);
+  const terasa = puncak("apparent_temperature"), gust = puncak("wind_gusts_10m"), hujanJam = puncak("precipitation"), uv = puncak("uv_index"), suhu = puncak("temperature_2m");
+  const petirJ = idx.find((j) => h.weather_code[j] >= 95);
+  const hujan24 = r1(idx.reduce((s, j) => s + (h.precipitation[j] || 0), 0));
+  const faktor = [];
+  let skor = 0;
+  const tambah = (p, ket) => { skor += p; faktor.push(ket); };
+  const jam = (w) => w?.slice(11, 16);
+  if (terasa?.nilai >= 46) tambah(2, `panas berbahaya: suhu terasa ${r1(terasa.nilai)}°C pukul ${jam(terasa.waktu)}`);
+  else if (terasa?.nilai >= 42) tambah(1, `panas ekstrem: suhu terasa ${r1(terasa.nilai)}°C pukul ${jam(terasa.waktu)}`);
+  if (gust?.nilai >= 60) tambah(2, `angin sangat kencang: hembusan ${r1(gust.nilai, 0)} km/jam pukul ${jam(gust.waktu)}`);
+  else if (gust?.nilai >= 45) tambah(1, `angin kencang: hembusan ${r1(gust.nilai, 0)} km/jam pukul ${jam(gust.waktu)}`);
+  if (hujanJam?.nilai >= 20) tambah(2, `hujan sangat lebat ${r1(hujanJam.nilai)} mm/jam pukul ${jam(hujanJam.waktu)}`);
+  else if (hujanJam?.nilai >= 10) tambah(1, `hujan lebat ${r1(hujanJam.nilai)} mm/jam pukul ${jam(hujanJam.waktu)}`);
+  // Badai petir sore lazim di musim hujan: hanya menambah poin bila ada faktor ekstrem lain.
+  if (petirJ != null && skor > 0) tambah(1, `potensi badai petir mulai pukul ${jam(h.time[petirJ])}`);
+  const status = skor >= 5 ? "awas" : skor >= 3 ? "siaga" : skor >= 1 ? "waspada" : "normal";
+  return { status, skor, faktor, terasa, gust, hujanJam, uv, suhu, petirJ, hujan24 };
+}
+
 // ======================================================================= CUACA EKSTREM
 export function cuacaEkstrem(sim = null) {
   return cache(sim?.cuaca ? `cuaca:${sim.id}` : "cuaca", 15 * 60e3, async () => {
-    const hv = "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index";
-    const cv = "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m";
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&hourly=${hv}&current=${cv}&forecast_days=3&timezone=Asia%2FJakarta`;
-    let om = await cache("cuaca-mentah", 15 * 60e3, async () => arr(await getJSON(url, 20000)));
+    let om = await cuacaMentah();
     if (sim?.cuaca) om = simCuaca(om, sim.cuaca);
     const now = jamWib();
     const kecamatan = KECAMATAN.map((k, i) => {
@@ -173,24 +204,10 @@ export function cuacaEkstrem(sim = null) {
       const jendela = (n) => [...Array(n).keys()].map((j) => idx + j).filter((j) => j < h.time.length);
       const puncak = (key, n = 24) => jendela(n).reduce((b, j) => (h[key][j] != null && (!b || h[key][j] > b.nilai) ? { nilai: h[key][j], waktu: h.time[j] } : b), null);
       const jumlah = (key, n) => r1(jendela(n).reduce((s, j) => s + (h[key][j] || 0), 0));
-      const terasa = puncak("apparent_temperature"), gust = puncak("wind_gusts_10m"), hujanJam = puncak("precipitation"), uv = puncak("uv_index"), suhu = puncak("temperature_2m");
-      const petirJ = jendela(24).find((j) => h.weather_code[j] >= 95);
-      const hujan6 = jumlah("precipitation", 6), hujan24 = jumlah("precipitation", 24);
-      const faktor = [];
-      let skor = 0;
-      const tambah = (p, ket) => { skor += p; faktor.push({ poin: p, ket }); };
-      const jam = (w) => w?.slice(11, 16);
-      if (terasa?.nilai >= 46) tambah(2, `panas berbahaya: suhu terasa ${r1(terasa.nilai)}°C pukul ${jam(terasa.waktu)}`);
-      else if (terasa?.nilai >= 42) tambah(1, `panas ekstrem: suhu terasa ${r1(terasa.nilai)}°C pukul ${jam(terasa.waktu)}`);
-      if (gust?.nilai >= 60) tambah(2, `angin sangat kencang: hembusan ${r1(gust.nilai, 0)} km/jam pukul ${jam(gust.waktu)}`);
-      else if (gust?.nilai >= 45) tambah(1, `angin kencang: hembusan ${r1(gust.nilai, 0)} km/jam pukul ${jam(gust.waktu)}`);
-      if (hujanJam?.nilai >= 20) tambah(2, `hujan sangat lebat ${r1(hujanJam.nilai)} mm/jam pukul ${jam(hujanJam.waktu)}`);
-      else if (hujanJam?.nilai >= 10) tambah(1, `hujan lebat ${r1(hujanJam.nilai)} mm/jam pukul ${jam(hujanJam.waktu)}`);
-      // Badai petir sore lazim di musim hujan: hanya menambah poin bila ada faktor ekstrem lain.
-      if (petirJ != null && skor > 0) tambah(1, `potensi badai petir mulai pukul ${jam(h.time[petirJ])}`);
-      const status = skor >= 5 ? "awas" : skor >= 3 ? "siaga" : skor >= 1 ? "waspada" : "normal";
+      const hujan6 = jumlah("precipitation", 6);
+      const { status, skor, faktor, terasa, gust, hujanJam, uv, suhu, petirJ, hujan24 } = nilaiCuaca(h, jendela(24));
       return {
-        id: k.id, nama: k.nama, lat: k.lat, lon: k.lon, status, skor, faktor: faktor.map((f) => f.ket),
+        id: k.id, nama: k.nama, lat: k.lat, lon: k.lon, status, skor, faktor,
         sekarang: { suhu: c.temperature_2m, terasa: c.apparent_temperature, lembap: c.relative_humidity_2m, hujan: c.precipitation, kodeCuaca: c.weather_code,
           angin: c.wind_speed_10m, hembusan: c.wind_gusts_10m, arahAnginDari: c.wind_direction_10m, arahAnginDariTeks: mataAngin(c.wind_direction_10m) },
         puncak24Jam: { suhu: suhu && { ...suhu, nilai: r1(suhu.nilai) }, terasa: terasa && { ...terasa, nilai: r1(terasa.nilai) }, uv: uv && { ...uv, nilai: r1(uv.nilai) },
@@ -392,12 +409,167 @@ export async function indeks(req, sim = null) {
   };
 }
 
+
+// ======================================================================= PRAKIRAAN (H+1 s.d. H+3, per hari)
+// ?prakiraan=1|2|3 → kondisi yang diperkirakan untuk hari itu (00.00–24.00 WIB), dihitung dengan ambang yang sama dengan live.
+// Banjir: prakiraan hujan per kecamatan + debit GloFAS + muka laut SMOC untuk tanggal itu (= mode "Simulasi tanggal").
+// Udara: model CAMS (stasiun terukur tidak bisa diprakirakan). Cuaca ekstrem: Open-Meteo per jam.
+// Titik api: RISIKO kebakaran lahan dari cuaca (kering, kelembapan rendah, panas, angin), bukan titik api terdeteksi.
+// Gempa: tidak dapat diprakirakan.
+const HARI_ID = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+const BULAN_ID = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+export function bacaPrakiraan(req) {
+  const n = parseInt(req?.query?.prakiraan, 10);
+  if (!(n >= 1 && n <= 3)) return null;
+  const tanggal = tglWib(n), d = new Date(tanggal + "T00:00:00Z");
+  const nama = n === 1 ? "Besok" : n === 2 ? "Lusa" : "3 hari lagi";
+  return { hari: n, tanggal, label: `${nama} · ${HARI_ID[d.getUTCDay()]}, ${d.getUTCDate()} ${BULAN_ID[d.getUTCMonth()]}`, akurasi: n === 1 ? "tinggi" : n === 2 ? "sedang" : "cukup" };
+}
+const jamHari = (h, tgl) => h.time.map((t, j) => (t.startsWith(tgl) ? j : -1)).filter((j) => j >= 0);
+
+function prakCuaca(pr) {
+  return cache(`prak-cuaca:${pr.tanggal}`, 15 * 60e3, async () => {
+    const om = await cuacaMentah();
+    const kecamatan = KECAMATAN.map((k, i) => {
+      const h = om[i]?.hourly;
+      const idx = jamHari(h, pr.tanggal);
+      const { status, skor, faktor, terasa, gust, hujanJam, uv, suhu, petirJ, hujan24 } = nilaiCuaca(h, idx);
+      let hujan6 = 0;   // jendela 6 jam terbasah pada hari itu (aturan peringatan dini banjir)
+      for (let a = 0; a + 6 <= idx.length; a++) hujan6 = Math.max(hujan6, idx.slice(a, a + 6).reduce((s, j) => s + (h.precipitation[j] || 0), 0));
+      const siang = idx.find((j) => h.time[j].slice(11, 13) === "13") ?? idx[12];
+      return {
+        id: k.id, nama: k.nama, lat: k.lat, lon: k.lon, status, skor, faktor,
+        sekarang: { suhu: h.temperature_2m[siang], terasa: h.apparent_temperature[siang], lembap: h.relative_humidity_2m[siang], hujan: h.precipitation[siang],
+          kodeCuaca: h.weather_code[siang], angin: h.wind_speed_10m[siang], hembusan: h.wind_gusts_10m[siang], arahAnginDari: h.wind_direction_10m[siang],
+          arahAnginDariTeks: mataAngin(h.wind_direction_10m[siang]), waktu: h.time[siang] },
+        puncak24Jam: { suhu: suhu && { ...suhu, nilai: r1(suhu.nilai) }, terasa: terasa && { ...terasa, nilai: r1(terasa.nilai) }, uv: uv && { ...uv, nilai: r1(uv.nilai) },
+          hembusan: gust && { ...gust, nilai: r1(gust.nilai, 0) }, hujanPerJam: hujanJam && { ...hujanJam, nilai: r1(hujanJam.nilai) } },
+        hujan6Jam: r1(hujan6), hujan24Jam: hujan24, badaiPetir: petirJ != null ? h.time[petirJ] : null, uvEkstrem: uv?.nilai >= 11,
+      };
+    });
+    return {
+      modul: "cuaca-ekstrem", sumberData: SUMBER["cuaca-ekstrem"], diperbarui: new Date().toISOString(), ok: true, prakiraan: pr,
+      sumber: "Open-Meteo Forecast (prakiraan per jam untuk tanggal itu)",
+      ambang: "Sama dengan live, dihitung untuk 00.00–24.00 WIB pada tanggal prakiraan. Nilai \"sekarang\" = kondisi pukul 13.00.",
+      kecamatan,
+    };
+  });
+}
+
+function prakUdara(pr) {
+  return cache(`prak-udara:${pr.tanggal}`, 20 * 60e3, async () => {
+    const [om] = await cache("udara-mentah", 20 * 60e3, () => Promise.all([udaraModel(), stasiunWaqi()]));
+    const ok = Array.isArray(om);
+    const kecamatan = KECAMATAN.map((k, i) => {
+      const h = ok ? om[i]?.hourly : null;
+      let model = null, status = "normal";
+      const faktor = [];
+      if (h) {
+        const idx = jamHari(h, pr.tanggal);
+        let best = null;
+        for (const j of idx) {
+          const pm25 = rata(h.pm2_5, j - 23, j + 1), pm10 = rata(h.pm10, j - 23, j + 1);
+          const v = Math.max(subIndeks(BP.pm25, pm25) ?? 0, subIndeks(BP.pm10, pm10) ?? 0);
+          if (!best || v > best.ispu) best = { ispu: v, j, pm25, pm10 };
+        }
+        if (best) {
+          const j = best.j;
+          let puncak = null;
+          for (const x of idx) if (h.pm2_5[x] != null && (!puncak || h.pm2_5[x] > puncak.nilai)) puncak = { waktu: h.time[x], nilai: r1(h.pm2_5[x]) };
+          model = {
+            waktu: h.time[j], ispu: best.ispu, kategori: kategoriIspu(best.ispu), dominan: (subIndeks(BP.pm25, best.pm25) ?? 0) >= (subIndeks(BP.pm10, best.pm10) ?? 0) ? "PM2.5" : "PM10",
+            pm25Rata24: r1(best.pm25), pm10Rata24: r1(best.pm10), pm25Sekarang: r1(h.pm2_5[j]), ozonSekarang: r1(h.ozone[j]), no2Sekarang: r1(h.nitrogen_dioxide[j]),
+            coSekarang: r1(h.carbon_monoxide[j], 0), aqiUsSekarang: h.us_aqi?.[j] ?? null,
+            prakiraan48Jam: { ispuMaks: best.ispu, kategori: kategoriIspu(best.ispu), waktu: h.time[j] }, puncakPm25_24Jam: puncak,
+          };
+          status = statusIspu(best.ispu);
+          if (rank(status)) faktor.push(`prakiraan ISPU ${best.ispu} (${kategoriIspu(best.ispu)}) sekitar pukul ${h.time[j].slice(11, 16)}`);
+        }
+      }
+      return { id: k.id, nama: k.nama, lat: k.lat, lon: k.lon, status, faktor, model, stasiunTerdekat: null };
+    });
+    return {
+      modul: "udara", sumberData: SUMBER["udara"], diperbarui: new Date().toISOString(), ok, error: ok ? null : om?.error, prakiraan: pr,
+      sumber: { model: "Open-Meteo Air Quality (CAMS global, prakiraan per jam)", stasiun: "Stasiun terukur tidak dipakai untuk prakiraan" },
+      catatan: "Prakiraan memakai ISPU model CAMS (rata-rata 24 jam bergulir tertinggi pada tanggal itu). Model global beresolusi kasar, jadi hanya gambaran kecenderungan.",
+      stasiun: { aktif: false, stasiun: [] }, kecamatan,
+    };
+  });
+}
+
+function prakApi(pr) {
+  return cache(`prak-api:${pr.tanggal}`, 15 * 60e3, async () => {
+    const om = await cuacaMentah();
+    const kini = await titikApi().catch(() => null);
+    const adaKini = Object.fromEntries((kini?.kecamatan || []).map((k) => [k.id, k.jumlah24Jam || 0]));
+    const kecamatan = KECAMATAN.map((k, i) => {
+      const h = om[i]?.hourly;
+      const idx = jamHari(h, pr.tanggal);
+      const awal = idx[0] ?? 0;
+      const jum = (a, b) => r1(h.precipitation.slice(Math.max(0, a), b).reduce((s, v) => s + (v || 0), 0));
+      const hujanHari = jum(awal, awal + idx.length), hujan3Hari = jum(awal - 72, awal);
+      const rhMin = Math.min(...idx.map((j) => h.relative_humidity_2m[j] ?? 100));
+      const tMaks = Math.max(...idx.map((j) => h.temperature_2m[j] ?? 0));
+      const gustMaks = Math.max(...idx.map((j) => h.wind_gusts_10m[j] ?? 0));
+      const faktor = [];
+      let skor = 0;
+      const kering = hujanHari < 1 && hujan3Hari < 5;
+      if (kering) { skor += 1; faktor.push(`kering: hujan ${hujanHari} mm hari itu, ${hujan3Hari} mm 3 hari sebelumnya`); }
+      if (rhMin < 30) { skor += 2; faktor.push(`kelembapan sangat rendah ${Math.round(rhMin)}%`); }
+      else if (rhMin < 40) { skor += 1; faktor.push(`kelembapan rendah ${Math.round(rhMin)}%`); }
+      if (tMaks >= 34) { skor += 1; faktor.push(`panas ${r1(tMaks)}°C`); }
+      if (gustMaks >= 35 && kering) { skor += 1; faktor.push(`angin ${Math.round(gustMaks)} km/jam mempercepat penjalaran api`); }
+      if (adaKini[k.id] && kering) { skor += 1; faktor.push(`${adaKini[k.id]} titik api terdeteksi 24 jam terakhir`); }
+      // Hanya risiko dari cuaca: paling tinggi Siaga, tidak pernah Awas.
+      const status = skor >= 4 ? "siaga" : skor >= 2 ? "waspada" : "normal";
+      return { id: k.id, nama: k.nama, lat: k.lat, lon: k.lon, status, jumlah24Jam: 0, frp24Jam: 0, faktor: status === "normal" ? [] : faktor,
+        risiko: { skor, hujanHari, hujan3Hari, kelembapanMin: Math.round(rhMin), suhuMaks: r1(tMaks), hembusanMaks: Math.round(gustMaks) } };
+    });
+    return {
+      modul: "titik-api", sumberData: SUMBER["titik-api"], diperbarui: new Date().toISOString(), ok: true, prakiraan: pr, risiko: true,
+      sumber: "Risiko kebakaran lahan dari prakiraan cuaca Open-Meteo (+ titik api NASA FIRMS 24 jam terakhir bila ada)",
+      catatan: "Titik api tidak bisa diprakirakan. Yang ditampilkan adalah RISIKO kebakaran lahan dari cuaca: kering (hujan <1 mm & <5 mm 3 hari sebelumnya) +1, kelembapan <40% +1 / <30% +2, suhu ≥34°C +1, angin ≥35 km/jam saat kering +1, ada titik api saat ini & kering +1. Skor 2–3 Waspada, ≥4 Siaga (maksimal Siaga).",
+      jumlah48Jam: 0, jumlahYakin24Jam: 0, titik: [], kecamatan,
+    };
+  });
+}
+
+async function prakGempa(pr) {
+  const g = await gempa().catch(() => null);
+  return {
+    modul: "gempa", sumberData: SUMBER["gempa"], diperbarui: new Date().toISOString(), ok: true, prakiraan: pr, tidakDapatDiprakirakan: true,
+    sumber: "BMKG data terbuka", aturan: "Gempa bumi tidak dapat diprakirakan; daftar di bawah adalah gempa yang sudah terjadi.",
+    statusKabupaten: "normal", terbaru: g?.terbaru || null, relevan24Jam: [], daftar: g?.daftar || [],
+  };
+}
+
+async function prakBanjir(req, pr) {
+  const d = await sumberData(req).simulasi(pr.tanggal);
+  if (d?._error) throw new Error(`prakiraan banjir: ${d._error}`);
+  return nilaiSemua({ cuaca: { kecamatan: d.kecamatan }, sungai: { sungai: d.sungai }, laut: { laut: d.laut } })
+    .map((k) => ({ id: k.id, nama: k.nama, status: k.status, skor: k.skor, faktor: k.faktor.map((f) => f.ket) }));
+}
+
+async function prakIndeks(req, pr) {
+  const ambil = (p) => p.then((v) => ({ v })).catch((e) => ({ e: String(e.message || e) }));
+  const [b, u, a, c, g] = await Promise.all([ambil(prakBanjir(req, pr)), ambil(prakUdara(pr)), ambil(prakApi(pr)), ambil(prakCuaca(pr)), ambil(prakGempa(pr))]);
+  const modul = { banjir: b, udara: u, titikApi: a, cuacaEkstrem: c, gempa: g };
+  return {
+    modul: "indeks", prakiraan: pr, simulasi: null, sumberData: SUMBER["indeks"], diperbarui: new Date().toISOString(),
+    sumberTidakAktif: Object.entries(modul).filter(([, x]) => x.e || x.v?.ok === false).map(([n, x]) => `${LABEL_BAHAYA[n]}: ${x.e || x.v?.catatan || x.v?.error || "tidak tersedia"}`),
+    cara: "Prakiraan per hari: status terburuk dari empat bahaya yang bisa diprakirakan (banjir, udara, risiko titik api, cuaca ekstrem). Gempa tidak dapat diprakirakan. Aturan lintas agent: prakiraan hujan ≥50 mm dalam 6 jam pada hari itu = peringatan dini banjir.",
+    ...gabung(Object.fromEntries(Object.entries(modul).map(([n, x]) => [n, x.v]))),
+  };
+}
+
+// ?prakiraan= berlaku bila tidak sedang simulasi (simulasi menang).
+const prak = (req, sim) => (sim ? null : bacaPrakiraan(req));
 export const MODUL = {
-  udara: { fn: async (req, sim) => ({ ...(await udara(sim)), simulasi: infoSim(sim) }), maxAge: 1200 },
-  "titik-api": { fn: async (req, sim) => ({ ...(await titikApi(sim)), simulasi: infoSim(sim) }), maxAge: 600 },
-  "cuaca-ekstrem": { fn: async (req, sim) => ({ ...(await cuacaEkstrem(sim)), simulasi: infoSim(sim) }), maxAge: 900 },
-  gempa: { fn: async (req, sim) => ({ ...(await gempa(sim)), simulasi: infoSim(sim) }), maxAge: 90 },
-  indeks: { fn: (req, sim) => indeks(req, sim), maxAge: 600 },
+  udara: { fn: async (req, sim) => { const p = prak(req, sim); return p ? prakUdara(p) : { ...(await udara(sim)), simulasi: infoSim(sim) }; }, maxAge: 1200 },
+  "titik-api": { fn: async (req, sim) => { const p = prak(req, sim); return p ? prakApi(p) : { ...(await titikApi(sim)), simulasi: infoSim(sim) }; }, maxAge: 600 },
+  "cuaca-ekstrem": { fn: async (req, sim) => { const p = prak(req, sim); return p ? prakCuaca(p) : { ...(await cuacaEkstrem(sim)), simulasi: infoSim(sim) }; }, maxAge: 900 },
+  gempa: { fn: async (req, sim) => { const p = prak(req, sim); return p ? prakGempa(p) : { ...(await gempa(sim)), simulasi: infoSim(sim) }; }, maxAge: 90 },
+  indeks: { fn: (req, sim) => { const p = prak(req, sim); return p ? prakIndeks(req, p) : indeks(req, sim); }, maxAge: 600 },
   skenario: { fn: () => katalog(), maxAge: 3600 },
   sumber: { fn: () => ({ modul: "sumber", ket: "Situs sumber data yang dibaca server website ini. Semua angka di dashboard & AI Agent berasal dari sini.", ...SUMBER }), maxAge: 86400 },
 };

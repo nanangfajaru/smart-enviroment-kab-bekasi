@@ -411,7 +411,7 @@ a.hz-c { text-decoration: none; }
 .sxbanner { background: repeating-linear-gradient(135deg, #b45309 0 18px, #c2410c 18px 36px); color: #fff; }
 .sxb-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; font-size: 15px; }
 .sxb-tag { background: #fff; color: #b45309; font-weight: 800; letter-spacing: .06em; padding: 2px 8px; border-radius: 6px; font-size: 13px; }
-#sxStop { margin-left: auto; background: #fff; color: #b45309; border: 0; border-radius: 8px; padding: 5px 12px; font: inherit; font-weight: 700; cursor: pointer; }
+#sxStop, #prStop { margin-left: auto; background: #fff; color: #b45309; border: 0; border-radius: 8px; padding: 5px 12px; font: inherit; font-weight: 700; cursor: pointer; }
 body.simulasi .monbar { background: linear-gradient(135deg, #7c2d12, #b45309); }
 #monRot[aria-pressed="true"] { background: #fff; color: #0b3d66; }
 
@@ -435,3 +435,17 @@ body.monitor .sabanner { display: none; }
 
 /* tab ke jendela dunia animasi */
 .tab.tab-luar { margin-left: auto; color: #312e81; }
+
+/* ---- mode prakiraan ---- */
+.prbanner { background: repeating-linear-gradient(135deg, #1d4ed8 0 18px, #2563eb 18px 36px); color: #fff; }
+.prbanner .sxb-tag { color: #1d4ed8; }
+.prbanner button, .sxbanner button { font: inherit; font-weight: 700; border: 0; border-radius: 8px; padding: 4px 12px; cursor: pointer; background: #fff; color: #0b3d66; }
+.sxbar.prak { background: #eff6ff; border-bottom-color: #93c5fd; }
+.sxbar.prak .sx-seg button[data-sx="prak"][aria-pressed="true"] { background: #1d4ed8; }
+.pr-hari { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.pr-hari button { font: inherit; font-size: 14px; font-weight: 600; border: 1px solid #93c5fd; background: #fff; color: #1e3a8a; border-radius: 10px; padding: 6px 12px; cursor: pointer; line-height: 1.2; text-align: left; }
+.pr-hari button small { display: block; font-weight: 500; font-size: 12px; color: #475569; }
+.pr-hari button[aria-pressed="true"] { background: #1d4ed8; color: #fff; border-color: #1d4ed8; } .pr-hari button[aria-pressed="true"] small { color: #dbeafe; }
+.lk-prak { border-left: 4px solid #2563eb; background: #eff6ff; }
+body.prakiraan .monbar { background: linear-gradient(135deg, #1e3a8a, #2563eb); }
+#prStop { color: #1d4ed8; }

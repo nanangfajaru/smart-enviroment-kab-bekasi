@@ -62,14 +62,17 @@ def base_url() -> str:
 _CACHE: dict[str, tuple[float, dict]] = {}
 
 
-def ambil(modul: str, ttl: int | None = None) -> dict:
+def ambil(modul: str, ttl: int | None = None, prakiraan: int | None = None) -> dict:
     """Ambil JSON satu modul dari website. Tidak pernah raise; kegagalan → {'_error': ...}.
 
     Saat simulasi aktif (/simulasi), parameter ?sim= ditambahkan: website menghitung skenario
     dengan rumus yang sama, sehingga seluruh alur agent ikut teruji."""
     path, ttl_def = MODUL[modul]
     ttl = ttl_def if ttl is None else ttl
-    sim = sim_aktif() if modul != "skenario" else None
+    sim = sim_aktif() if modul != "skenario" and not prakiraan else None
+    if prakiraan:  # prakiraan per hari H+1..H+3 (data nyata, bukan skenario)
+        path += ("&" if "?" in path else "?") + f"prakiraan={int(prakiraan)}"
+        ttl = max(ttl, 900)
     if sim:
         path += ("&" if "?" in path else "?") + urllib.parse.urlencode({"sim": sim["id"], "simid": sim["simid"]})
         ttl = min(ttl, 60)
@@ -90,6 +93,39 @@ def ambil(modul: str, ttl: int | None = None) -> dict:
         return {"_error": f"{path}: {data['error']}"}
     _CACHE[kunci] = (time.time(), data)
     return data
+
+
+# --------------------------------------------------------------------------- prakiraan 3 hari
+KUNCI_BAHAYA = ["banjir", "udara", "titikApi", "cuacaEkstrem"]  # gempa tidak dapat diprakirakan
+
+
+def ringkas_prakiraan(hari: list[int] | None = None, kecamatan: str | None = None, maks_kec: int = 5) -> dict:
+    """Ringkasan prakiraan per hari dari /api/indeks?prakiraan=N (dihitung website dengan ambang yang sama dengan live).
+    Tidak pernah raise. Hasil ringkas agar hemat token."""
+    out = []
+    for n in hari or [1, 2, 3]:
+        d = ambil("indeks", prakiraan=n)
+        if d.get("_error"):
+            out.append({"hari": n, "error": d["_error"]})
+            continue
+        pr = d.get("prakiraan") or {}
+        rows = d.get("kecamatan") or []
+        if kecamatan:
+            q = kecamatan.strip().lower()
+            rows = [k for k in rows if q in k.get("nama", "").lower()]
+        per = {}
+        for b in KUNCI_BAHAYA:
+            kena = sorted((k for k in rows if STATUS.index(k["bahaya"].get(b, "normal")) > 0),
+                          key=lambda k: -STATUS.index(k["bahaya"][b]))
+            st = kena[0]["bahaya"][b] if kena else "normal"
+            per[NAMA_BAHAYA[b]] = {"status": st, "jumlahKecamatan": len(kena),
+                                    "kecamatan": [f"{k['nama']} ({k['bahaya'][b]})" for k in kena[:maks_kec]],
+                                    "alasan": [f for k in kena[:2] for f in (k.get("faktor", {}).get(b) or [])[:1]]}
+        out.append({"hari": n, "tanggal": pr.get("tanggal"), "label": pr.get("label"), "akurasi": pr.get("akurasi"),
+                    "status": (max((k["status"] for k in rows), key=STATUS.index) if rows else "normal"),
+                    "bahaya": per, "sumberTidakAktif": d.get("sumberTidakAktif") or []})
+    return {"prakiraan": out, "catatan": "Gempa tidak dapat diprakirakan. Titik api = RISIKO kebakaran lahan dari cuaca, bukan titik api terdeteksi. "
+            "Makin jauh harinya makin kurang pasti.", "dashboard": base_url() + "/?prakiraan=1"}
 
 
 # --------------------------------------------------------------------------- simulasi (uji pemicu agent)

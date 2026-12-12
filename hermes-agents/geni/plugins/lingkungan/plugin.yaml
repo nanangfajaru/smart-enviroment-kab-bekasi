@@ -11,6 +11,7 @@ provides_tools:
   - cuaca_ekstrem_status
   - gempa_terkini
   - lingkungan_sumber
+  - lingkungan_prakiraan
   - tim_tanya_agent
   - tim_rapat
 provides_hooks:

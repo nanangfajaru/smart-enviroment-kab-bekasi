@@ -63,7 +63,7 @@
   }
   async function load() {
     const nama = ["indeks", "udara", "titik-api", "cuaca-ekstrem", "gempa"];
-    const q = SX.id ? `?sim=${encodeURIComponent(SX.id)}&simid=${SX.simid}` : "";
+    const q = SX.id ? `?sim=${encodeURIComponent(SX.id)}&simid=${SX.simid}` : PR.hari ? `?prakiraan=${PR.hari}` : "";
     const hasil = await Promise.all(nama.map((m) => ambil(`api/${m}${q}`)));
     D = { indeks: hasil[0], udara: hasil[1], api: hasil[2], cuaca: hasil[3], gempa: hasil[4] };
     renderDots();
@@ -151,11 +151,12 @@
         const r = I.rekapPerBahaya[key];
         const n = r.waspada + r.siaga + r.awas;
         const s = STATUS.slice().reverse().find((x) => r[x] > 0) || "normal";
-        const ket = key === "gempa" ? (D.gempa?.terbaru ? `terbaru M${fmt(D.gempa.terbaru.magnitudo)} · ${fmt(D.gempa.terbaru.jarakKeBekasiKm, 0)} km` : "–") : n ? `${n} kecamatan ≥ waspada` : "semua normal";
+        const ket = key === "gempa" && I.prakiraan ? "tidak dapat diprakirakan" : key === "gempa" ? (D.gempa?.terbaru ? `terbaru M${fmt(D.gempa.terbaru.magnitudo)} · ${fmt(D.gempa.terbaru.jarakKeBekasiKm, 0)} km` : "–") : n ? `${n} kecamatan ≥ waspada` : "semua normal";
         return `<a class="kpi kpi-link" href="#${tab}"><div class="k">${nama} ›</div><div class="v">${badge(s)}</div><div class="d">${ket}</div></a>`;
       }).join("");
     const off = I.sumberTidakAktif || [];
-    $("terpadu-notice").innerHTML = off.length ? `<div class="card lk-notice"><b>Sebagian sumber belum aktif.</b> ${off.map(esc).join(" · ")}</div>` : "";
+    $("terpadu-notice").innerHTML = (I.prakiraan ? `<div class="card lk-notice lk-prak"><b>🔭 Prakiraan ${esc(I.prakiraan.label)}.</b> ${esc(I.cara)}</div>` : "") +
+      (off.length ? `<div class="card lk-notice"><b>Sebagian sumber belum aktif.</b> ${off.map(esc).join(" · ")}</div>` : "");
     // lapisan peta
     const opsi = [["terpadu", "Terpadu"], ...BAHAYA.filter(([k]) => k !== "gempa").map(([k, n]) => [k, n.replace("Kualitas udara", "Udara")])];
     $("terpadu-lyr").innerHTML = opsi.map(([k, n]) => `<button type="button" data-l="${k}" aria-pressed="${k === lapisan}">${n}</button>`).join("");
@@ -201,9 +202,9 @@
     const maks48 = rows.reduce((b, k) => ((k.model?.prakiraan48Jam?.ispuMaks ?? 0) > (b?.model?.prakiraan48Jam?.ispuMaks ?? -1) ? k : b), null);
     $("udara-kpis").innerHTML =
       kpi("Status kualitas udara", LABEL[st], `${rows.filter((k) => rank(k.status)).length} kecamatan ≥ waspada`, st) +
-      kpi("Stasiun terukur", U.stasiun?.aktif ? `${stas.length}` : "–", U.stasiun?.aktif ? (stas.length ? `AQI ${Math.min(...stas.map((s) => s.aqiUs))}–${Math.max(...stas.map((s) => s.aqiUs))} (US-EPA)` : "tidak ada di sekitar Bekasi") : "token WAQI belum aktif") +
+      (U.prakiraan ? kpi("Stasiun terukur", "–", "tidak dipakai untuk prakiraan") : kpi("Stasiun terukur", U.stasiun?.aktif ? `${stas.length}` : "–", U.stasiun?.aktif ? (stas.length ? `AQI ${Math.min(...stas.map((s) => s.aqiUs))}–${Math.max(...stas.map((s) => s.aqiUs))} (US-EPA)` : "tidak ada di sekitar Bekasi") : "token WAQI belum aktif")) +
       kpi("ISPU model rata-rata", ispu.length ? Math.round(ispu.reduce((a, b) => a + b, 0) / ispu.length) : "–", "rata-rata 24 jam, model CAMS") +
-      kpi("Prakiraan terburuk 48 jam", maks48 ? `${maks48.model.prakiraan48Jam.ispuMaks}` : "–", maks48 ? `${esc(maks48.model.prakiraan48Jam.kategori)} · ${esc(maks48.nama)} · model` : "");
+      kpi(U.prakiraan ? "ISPU tertinggi hari itu" : "Prakiraan terburuk 48 jam", maks48 ? `${maks48.model.prakiraan48Jam.ispuMaks}` : "–", maks48 ? `${esc(maks48.model.prakiraan48Jam.kategori)} · ${esc(maks48.nama)} · model` : "");
     const lyr = peta("udara");
     if (lyr) {
       titikKec(lyr, rows, (k) => k.status, (k) => `<h3>${esc(k.nama)}</h3>${badge(k.status)}<br>${k.stasiunTerdekat ? `Terukur: <b>AQI ${k.stasiunTerdekat.aqiUs}</b> (${esc(k.stasiunTerdekat.kategori)}) di ${esc(k.stasiunTerdekat.nama)}, ${fmt(k.stasiunTerdekat.jarakKm)} km<br>` : ""}${k.model ? `Model: ISPU ${k.model.ispu} (${esc(k.model.kategori)}), PM2.5 24 jam ${fmt(k.model.pm25Rata24)} µg/m³<br>Prakiraan 48 jam: ISPU ${k.model.prakiraan48Jam.ispuMaks}` : ""}`);
@@ -231,6 +232,7 @@
     const rows = A.kecamatan;
     const st = terburuk(rows.map((k) => k.status));
     const terdampak = rows.filter((k) => rank(k.status));
+    if (A.risiko) return rApiRisiko(A, rows, st, terdampak);
     $("titik-api-kpis").innerHTML = A.ok === false
       ? kpi("Status titik api", "–", "data belum aktif") + `<div class="kpi" style="grid-column:span 3"><div class="k">Sumber</div><div class="d">${esc(A.catatan)}</div></div>`
       : kpi("Status titik api", LABEL[st], terdampak.length ? `${terdampak.length} kecamatan terdampak` : "tidak ada titik api", st) +
@@ -259,6 +261,26 @@
     ]);
   }
 
+  // Prakiraan titik api = risiko kebakaran lahan dari cuaca (titik api sendiri tidak bisa diprakirakan).
+  function rApiRisiko(A, rows, st, terdampak) {
+    const rh = rows.reduce((b, k) => (k.risiko.kelembapanMin < (b?.risiko.kelembapanMin ?? 999) ? k : b), null);
+    const kering = rows.filter((k) => k.risiko.hujanHari < 1 && k.risiko.hujan3Hari < 5);
+    $("titik-api-kpis").innerHTML =
+      kpi("Risiko kebakaran lahan", LABEL[st], terdampak.length ? `${terdampak.length} kecamatan berisiko` : "risiko rendah di semua kecamatan", st) +
+      kpi("Kecamatan kering", kering.length, "hujan <1 mm & <5 mm 3 hari sebelumnya") +
+      kpi("Kelembapan terendah", rh ? `${rh.risiko.kelembapanMin}%` : "–", rh ? esc(rh.nama) : "") +
+      kpi("Suhu tertinggi", `${fmt(Math.max(...rows.map((k) => k.risiko.suhuMaks)))}°C`, "pada tanggal itu");
+    const lyr = peta("titik-api");
+    if (lyr) titikKec(lyr, rows, (k) => k.status, (k) => `<h3>${esc(k.nama)}</h3>${badge(k.status)}<br>${k.faktor.length ? k.faktor.map(esc).join("<br>") : "Risiko rendah"}<br><small>Kelembapan min ${k.risiko.kelembapanMin}% · suhu maks ${fmt(k.risiko.suhuMaks)}°C · hujan ${fmt(k.risiko.hujanHari)} mm</small>`, (s) => 7 + rank(s) * 3);
+    $("titik-api-mapnote").textContent = "Prakiraan: lingkaran = RISIKO kebakaran lahan dari cuaca (bukan titik api terdeteksi).";
+    $("titik-api-side").innerHTML = terdampak.length ? terdampak.slice().sort((a, b) => b.risiko.skor - a.risiko.skor).map((k) => `<div class="item ${rank(k.status) >= 2 ? "hit" : ""}"><h4>${esc(k.nama)} ${badge(k.status)}</h4><div class="meta">${k.faktor.map(esc).join("<br>")}</div></div>`).join("")
+      : `<div class="empty"><b>Risiko rendah</b>Cuaca pada tanggal itu tidak mendukung kebakaran lahan.</div>`;
+    $("titik-api-tbl").innerHTML = `<thead><tr><th class="l">Kecamatan</th><th class="l">Risiko</th><th>Hujan mm</th><th>Hujan 3 hari sebelumnya</th><th>Kelembapan min %</th><th>Suhu maks °C</th><th>Hembusan km/j</th><th class="l">Keterangan</th></tr></thead><tbody>${
+      rows.slice().sort((a, b) => b.risiko.skor - a.risiko.skor).map((k) => `<tr><td class="l nm">${esc(k.nama)}</td><td class="l">${badge(k.status)}</td><td>${fmt(k.risiko.hujanHari)}</td><td>${fmt(k.risiko.hujan3Hari)}</td><td>${k.risiko.kelembapanMin}</td><td>${fmt(k.risiko.suhuMaks)}</td><td>${k.risiko.hembusanMaks}</td><td class="l why">${k.faktor.map(esc).join("; ") || "–"}</td></tr>`).join("")}</tbody>`;
+    $("titik-api-note").textContent = A.catatan || "";
+    about("titik-api", [`<b>Prakiraan risiko</b>: ${esc(A.catatan || "")}`, `<b>Sumber</b>: ${esc(A.sumber || "")}.`]);
+  }
+
   // ------------------------------------------------------------------ CUACA EKSTREM
   function rCuaca() {
     const C = D.cuaca;
@@ -274,13 +296,13 @@
       kpi("Hujan per jam tertinggi", `${fmt(h.puncak24Jam.hujanPerJam?.nilai)} mm`, `${esc(h.nama)} · pukul ${jam(h.puncak24Jam.hujanPerJam?.waktu)}`);
     const lyr = peta("cuaca");
     if (lyr) {
-      titikKec(lyr, rows, (k) => k.status, (k) => `<h3>${esc(k.nama)}</h3>${badge(k.status)}<br>${k.faktor.length ? k.faktor.map(esc).join("<br>") + "<br>" : ""}Sekarang: ${fmt(k.sekarang.suhu)}°C (terasa ${fmt(k.sekarang.terasa)}°C), angin ${fmt(k.sekarang.angin, 0)} km/j dari ${esc(k.sekarang.arahAnginDariTeks || "–")}<br>Hujan 6 jam ke depan: ${fmt(k.hujan6Jam)} mm`);
+      titikKec(lyr, rows, (k) => k.status, (k) => `<h3>${esc(k.nama)}</h3>${badge(k.status)}<br>${k.faktor.length ? k.faktor.map(esc).join("<br>") + "<br>" : ""}${C.prakiraan ? "Pukul 13.00" : "Sekarang"}: ${fmt(k.sekarang.suhu)}°C (terasa ${fmt(k.sekarang.terasa)}°C), angin ${fmt(k.sekarang.angin, 0)} km/j dari ${esc(k.sekarang.arahAnginDariTeks || "–")}<br>${C.prakiraan ? "Hujan 6 jam terbasah" : "Hujan 6 jam ke depan"}: ${fmt(k.hujan6Jam)} mm`);
     }
-    $("cuaca-mapnote").textContent = "Lingkaran = status cuaca ekstrem 24 jam ke depan per kecamatan. Klik untuk kondisi sekarang.";
+    $("cuaca-mapnote").textContent = C.prakiraan ? `Prakiraan ${C.prakiraan.label}: lingkaran = status cuaca ekstrem pada tanggal itu (00.00–24.00 WIB).` : "Lingkaran = status cuaca ekstrem 24 jam ke depan per kecamatan. Klik untuk kondisi sekarang.";
     const kritis = rows.filter((k) => k.faktor.length).sort((a, b) => b.skor - a.skor).slice(0, 10);
     const petir = rows.filter((k) => k.badaiPetir && !k.faktor.length);
     $("cuaca-side").innerHTML = (kritis.length ? kritis.map((k) => `<div class="item ${rank(k.status) >= 2 ? "hit" : ""}"><h4>${esc(k.nama)} ${badge(k.status)}</h4><div class="meta">${k.faktor.map(esc).join("<br>")}</div></div>`).join("")
-      : `<div class="empty"><b>Tidak ada cuaca ekstrem</b>Tidak ada panas, angin, atau hujan ekstrem dalam 24 jam ke depan.</div>`) +
+      : `<div class="empty"><b>Tidak ada cuaca ekstrem</b>Tidak ada panas, angin, atau hujan ekstrem ${C.prakiraan ? "pada tanggal itu" : "dalam 24 jam ke depan"}.</div>`) +
       (petir.length ? `<div class="item"><h4>Potensi petir (informasi)</h4><div class="meta">${petir.map((k) => `${esc(k.nama)} ${jam(k.badaiPetir)}`).join(" · ")}</div></div>` : "");
     $("cuaca-tbl").innerHTML = `<thead><tr><th class="l">Kecamatan</th><th class="l">Status</th><th>Suhu terasa maks</th><th>Hembusan km/j</th><th>Hujan mm/jam</th><th>Hujan 6 jam</th><th>Hujan 24 jam</th><th>UV maks</th><th class="c">Petir</th></tr></thead><tbody>${
       rows.slice().sort((a, b) => b.skor - a.skor || (b.puncak24Jam.terasa?.nilai ?? 0) - (a.puncak24Jam.terasa?.nilai ?? 0)).map((k) => `<tr><td class="l nm">${esc(k.nama)}</td><td class="l">${badge(k.status)}</td>
@@ -296,8 +318,10 @@
     if (!G || G._error) return gagal("gempa", G);
     const list = G.daftar || [], t = G.terbaru;
     const dirasakan = list.find((g) => g.dirasakanDiBekasi);
-    $("gempa-kpis").innerHTML =
-      kpi("Status gempa kabupaten", LABEL[G.statusKabupaten], G.relevan24Jam.length ? `${G.relevan24Jam.length} gempa relevan 24 jam` : "tidak ada gempa relevan 24 jam", G.statusKabupaten) +
+    $("gempa-kpis").innerHTML = G.tidakDapatDiprakirakan
+      ? kpi("Prakiraan gempa", "–", "gempa bumi tidak dapat diprakirakan") + kpi("Gempa terbaru (sudah terjadi)", t ? `M${fmt(t.magnitudo)}` : "–", t ? `${esc(t.tanggal)} ${esc(t.jam)} · ${fmt(t.jarakKeBekasiKm, 0)} km dari Bekasi` : "") +
+        `<div class="kpi" style="grid-column:span 2"><div class="k">Yang bisa dilakukan</div><div class="d">Siapkan rencana evakuasi, cek bangunan rawan, dan pantau info resmi BMKG. Kembali ke <b>Live</b> untuk status gempa terkini.</div></div>`
+      : kpi("Status gempa kabupaten", LABEL[G.statusKabupaten], G.relevan24Jam.length ? `${G.relevan24Jam.length} gempa relevan 24 jam` : "tidak ada gempa relevan 24 jam", G.statusKabupaten) +
       kpi("Gempa terbaru", t ? `M${fmt(t.magnitudo)}` : "–", t ? `${esc(t.tanggal)} ${esc(t.jam)} · ${fmt(t.jarakKeBekasiKm, 0)} km dari Bekasi` : "") +
       kpi("Terdekat dalam daftar", list.length ? `${fmt(Math.min(...list.map((g) => g.jarakKeBekasiKm)), 0)} km` : "–", list.length ? esc(list.reduce((a, b) => (b.jarakKeBekasiKm < a.jarakKeBekasiKm ? b : a)).wilayah).slice(0, 60) : "") +
       kpi("Terakhir dirasakan di Bekasi", dirasakan ? `${dirasakan.mmiBekasi} MMI` : "–", dirasakan ? `${esc(dirasakan.tanggal)} · M${fmt(dirasakan.magnitudo)}` : "tidak ada dalam daftar terbaru");
@@ -335,11 +359,22 @@
   if (SX.id && !SX.simid) SX.simid = String(Math.floor(Date.now() / 1000));
   SX.pilihan = !!SX.id;
   const sken = (id) => SX.katalog.find((k) => k.id === id);
+  // Prakiraan per hari (H+1..H+3): dihitung server dengan ambang yang sama (?prakiraan=N). Simulasi menang bila keduanya aktif.
+  const PR = { hari: [1, 2, 3].includes(+qs0.get("prakiraan")) ? +qs0.get("prakiraan") : 0, pilihan: false, banjirKita: false };
+  if (SX.id) PR.hari = 0;
+  PR.pilihan = !!PR.hari;
+  const tglWib = (n) => new Date(Date.now() + 7 * 3600e3 + n * 864e5).toISOString().slice(0, 10);
+  const prLabel = (n) => {
+    const d = new Date(tglWib(n) + "T00:00:00Z");
+    return { nama: n === 1 ? "Besok" : n === 2 ? "Lusa" : "3 hari lagi", tgl: d.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" }),
+      akurasi: n === 1 ? "tinggi" : n === 2 ? "sedang" : "cukup (makin jauh makin kurang pasti)" };
+  };
 
   function sxUrl() {
     const u = new URL(location.href);
     if (SX.id) { u.searchParams.set("sim", SX.id); u.searchParams.set("simid", SX.simid); }
     else { u.searchParams.delete("sim"); u.searchParams.delete("simid"); }
+    if (PR.hari) u.searchParams.set("prakiraan", PR.hari); else u.searchParams.delete("prakiraan");
     history.replaceState(null, "", u);
   }
 
@@ -356,12 +391,22 @@
   function sxPerbarui() {
     if (!$("sxbar")) return;
     const k = SX.id ? sken(SX.id) : null;
-    document.querySelectorAll("[data-sx]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.sx === "sim") === SX.pilihan)));
+    const modus = SX.pilihan ? "sim" : PR.pilihan ? "prak" : "live";
+    document.querySelectorAll("[data-sx]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.sx === modus)));
     $("sxSel").hidden = !SX.pilihan;
     $("sxbar").classList.toggle("on", !!SX.id);
+    $("sxbar").classList.toggle("prak", !!PR.hari);
+    document.body.classList.toggle("prakiraan", !!PR.hari);
+    $("prHari").hidden = !PR.pilihan;
+    if (PR.pilihan) {
+      $("prHari").innerHTML = [1, 2, 3].map((n) => { const l = prLabel(n); return `<button type="button" data-pr="${n}" aria-pressed="${PR.hari === n}">${l.nama}<small>${esc(l.tgl)}</small></button>`; }).join("");
+      $("prHari").querySelectorAll("button").forEach((b) => (b.onclick = () => prPakai(+b.dataset.pr)));
+    }
+    $("prBanner").hidden = !PR.hari;
+    if (PR.hari) { const l = prLabel(PR.hari); $("prNama").textContent = `${l.nama} · ${l.tgl}`; $("prAkurasi").textContent = l.akurasi; }
     document.body.classList.toggle("simulasi", !!SX.id);
     if (SX.pilihan) sxIsiPilihan();
-    $("sxHint").textContent = !SX.pilihan ? "Data realtime dari sumber resmi." : !SX.katalog.length ? "Memuat daftar skenario…" : SX.id ? "" : "Pilih skenario untuk melihat dashboard dalam kondisi bahaya buatan.";
+    $("sxHint").textContent = PR.pilihan ? "Kondisi yang diperkirakan per hari (00.00–24.00 WIB) dengan ambang yang sama. Gempa tidak dapat diprakirakan; titik api berupa risiko dari cuaca." : !SX.pilihan ? "Data realtime dari sumber resmi." : !SX.katalog.length ? "Memuat daftar skenario…" : SX.id ? "" : "Pilih skenario untuk melihat dashboard dalam kondisi bahaya buatan.";
     $("sxBanner").hidden = !SX.id;
     $("sxNama").textContent = k ? k.nama : SX.id || "";
     const det = $("sxDetail");
@@ -438,14 +483,29 @@
     }
   }
 
+  // Tab Banjir (app.js): prakiraan = mode "Simulasi tanggal" untuk tanggal H+N (bar simulasi lama tetap tersembunyi).
+  function prBanjir() {
+    if (typeof window.setMode !== "function" || SX.id) return;
+    if (PR.hari) { const d = $("simDate"); if (d) d.value = tglWib(PR.hari); window.setMode("tanggal"); PR.banjirKita = true; }
+    else if (PR.banjirKita) { window.setMode("live"); PR.banjirKita = false; }
+  }
+  function prPakai(n) {
+    PR.hari = n || 0;
+    PR.pilihan = !!n;
+    sxUrl(); sxPerbarui(); prBanjir(); load();
+  }
+  $("prStop")?.addEventListener("click", () => prPakai(0));
+
   function sxPakai(id) {
     SX.id = id || null;
     SX.simid = id ? String(Math.floor(Date.now() / 1000)) : null;
     sxUrl(); sxPerbarui(); sxBanjir(); load();
   }
   document.querySelectorAll("[data-sx]").forEach((b) => b.addEventListener("click", () => {
-    if (b.dataset.sx === "live") { SX.pilihan = false; if (SX.id) sxPakai(null); else sxPerbarui(); }
-    else { SX.pilihan = true; sxPerbarui(); $("sxSel").focus(); }
+    const keluarPrak = () => { if (!PR.hari && !PR.pilihan) return false; PR.hari = 0; PR.pilihan = false; sxUrl(); prBanjir(); return true; };
+    if (b.dataset.sx === "live") { SX.pilihan = false; const p = keluarPrak(); if (SX.id) sxPakai(null); else { sxPerbarui(); if (p) load(); } }
+    else if (b.dataset.sx === "prak") { SX.pilihan = false; if (SX.id) { SX.id = null; SX.simid = null; sxBanjir(); } prPakai(PR.hari || 1); }
+    else { const p = keluarPrak(); SX.pilihan = true; sxPerbarui(); if (p) load(); $("sxSel").focus(); }
   }));
   $("sxSel")?.addEventListener("change", (e) => sxPakai(e.target.value));
   $("sxStop")?.addEventListener("click", () => { SX.pilihan = false; sxPakai(null); });
@@ -454,7 +514,7 @@
     const k = await ambil("api/skenario");
     SX.katalog = k.skenario || [];
     if (SX.id && !sken(SX.id)) { SX.id = null; sxUrl(); }
-    sxPerbarui(); sxBanjir();
+    sxPerbarui(); sxBanjir(); prBanjir();
   }
 
   // ------------------------------------------------------------------ mode monitor (semua tab)
@@ -462,7 +522,7 @@
   const ROT = { on: false, t: null };
   function monJudul() {
     const j = $("monJudul");
-    if (j) j.textContent = `Smart Environment · ${NAMA_TAB[aktif] || ""}${SX.id ? " · SIMULASI" : ""}`;
+    if (j) j.textContent = `Smart Environment · ${NAMA_TAB[aktif] || ""}${SX.id ? " · SIMULASI" : PR.hari ? ` · PRAKIRAAN ${prLabel(PR.hari).nama.toUpperCase()}` : ""}`;
   }
   function geser(n) { tampil(TABS[(TABS.indexOf(aktif) + n + TABS.length) % TABS.length]); }
   function putar(on) {

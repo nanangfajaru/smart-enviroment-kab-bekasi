@@ -56,5 +56,6 @@ distribution_owned:
 - scripts/watchdog_simulasi.py
 - scripts/rapat.py
 - scripts/kirim_aktivitas.py
+- scripts/prakiraan_harian.py
 - cron/jobs.json
 - distribution.yaml
