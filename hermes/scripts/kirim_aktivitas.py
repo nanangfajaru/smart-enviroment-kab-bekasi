@@ -52,6 +52,29 @@ def baca_env(p: Path) -> dict:
     return out
 
 
+def model_profil(prof: Path) -> str | None:
+    """Model dari config.yaml profil: `model: x` atau blok `model:` → `default:` (tanpa provider). Tidak pernah raise."""
+    try:
+        baris = (prof / "config.yaml").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return None
+    dalam = False
+    for b in baris:
+        m = re.match(r"^model:\s*(\S.*)$", b)
+        if m and not m.group(1).startswith("#"):
+            return m.group(1).strip().strip("'\"") or None
+        if re.match(r"^model:\s*(#.*)?$", b):
+            dalam = True
+            continue
+        if dalam:
+            if b and not b[0].isspace() and not b.lstrip().startswith("#"):
+                break
+            m = re.match(r"^\s+default:\s*(\S.*)$", b)
+            if m:
+                return m.group(1).split(" #")[0].strip().strip("'\"") or None
+    return None
+
+
 def waktu(s: str) -> datetime | None:
     try:
         return datetime.fromisoformat(s.replace("Z", "+00:00"))
@@ -172,7 +195,7 @@ def rangkum(sekarang: datetime | None = None) -> dict:
         akhir = per[-1] if per else None
         total_telat = telat_cek + len(jaw_telat) + len(gagal) + len(lewat)
         agen_out.append({
-            "id": aid, "nama": nama, "bidang": bidang, "emoji": emoji, "keadaan": keadaan,
+            "id": aid, "nama": nama, "bidang": bidang, "emoji": emoji, "keadaan": keadaan, "model": model_profil(prof),
             "jadwal": {"nama": job, "menit": iv, "aktif": jad.get("aktif")} if jad.get("ada") else None,
             "cek": len(cek_7), "tepatWaktuPersen": round(100 * tepat / (tepat + telat_cek)) if tepat + telat_cek else None,
             "terakhirCek": terakhir_cek.isoformat() if terakhir_cek else None,

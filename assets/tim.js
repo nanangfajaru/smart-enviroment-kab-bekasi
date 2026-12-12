@@ -76,7 +76,7 @@
       return utama ? `<span class="tim-tg utama mati" aria-disabled="true">Telegram belum terhubung</span>`
         : `<button type="button" class="tim-tg" data-salin="${esc(teks)}">${label}</button>`;
     };
-    el.innerHTML = `<div class="tim-d-h"><span class="tim-d-ikon">${a.ikon}</span><div><h3>${esc(a.bidang)} (${esc(a.nama)})</h3><span class="st ${st.s}">${LABEL[st.s]}</span></div></div>
+    el.innerHTML = `<div class="tim-d-h"><span class="tim-d-ikon">${a.ikon}</span><div><h3>${esc(a.bidang)} (${esc(a.nama)})</h3><span class="st ${st.s}">${LABEL[st.s]}</span>${MODEL[id] ? ` <span class="tim-model">🧠 ${esc(MODEL[id])}</span>` : ""}</div></div>
       <p class="tim-d-teks">${esc(st.teks)}</p>
       ${st.rows.length ? `<table class="tim-d-tbl">${st.rows.map((r) => `<tr><td>${esc(r.nama)}</td><td><span class="st ${r.s}">${LABEL[r.s]}</span></td><td class="muted">${esc(r.faktor)}</td></tr>`).join("")}</table>` : ""}
       <h4>💬 Tanya ${esc(a.nama)} di Telegram</h4>
@@ -91,5 +91,18 @@
   }
 
   const info = (D) => Object.fromEntries(AGEN.map((a) => [a.id, statusAgen(a, D)]));
-  window.TimAgent = { AGEN, LABEL, info, detail };
+
+  // Model AI tiap agent. Default = susunan di VPS; diperbarui otomatis dari config.yaml profil
+  // bila Aang mengirim laporan aktivitas (field agen[].model dari kirim_aktivitas.py).
+  const MODEL = { koordinator: "Claude Opus 5.5", banyu: "Claude Sonnet 5.5", semilir: "Claude Sonnet 5.5", geni: "Claude Sonnet 5.5", sinar: "Claude Sonnet 5.5", lindu: "Claude Sonnet 5.5" };
+  const namaModel = (raw) => {
+    const s = String(raw || "").trim().replace(/^anthropic\//i, "");
+    const m = s.match(/^claude[-_ ]?(opus|sonnet|haiku|fable|mythos)[-_ ]?(\d+)(?:[-_.](\d+))?/i);
+    if (m) return `Claude ${m[1][0].toUpperCase()}${m[1].slice(1).toLowerCase()} ${m[2]}${m[3] ? "." + m[3] : ""}`;
+    return s;
+  };
+  const setModel = (akt) => {
+    for (const g of akt?.agen || []) if (g.model) MODEL[g.id === "aang" ? "koordinator" : g.id] = namaModel(g.model);
+  };
+  window.TimAgent = { AGEN, LABEL, info, detail, MODEL, setModel };
 })();

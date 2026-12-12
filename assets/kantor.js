@@ -4,7 +4,7 @@
    Data: /api/indeks, /api/gempa, /api/sim-agent (+ /api/aktivitas-agent lewat event "aktivitas" dari tim-laporan.js). */
 (function () {
   "use strict";
-  const { AGEN, LABEL, info, detail } = window.TimAgent;
+  const { AGEN, LABEL, info, detail, MODEL, setModel } = window.TimAgent;
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const qs = new URLSearchParams(location.search);
@@ -579,7 +579,20 @@
       if (b.dataset.id === "rapat") { menuju([6, 8.2]); bukaRapat(); return; }
       const t = tokoh.find((k) => k.id === b.dataset.id); menuju([t.x + 0.9, t.y + 0.5], () => sapa(t)); bukaAgen(t.id);
     });
+    renderTim();
     if (pilihan && pilihan !== "rapat") bukaAgen(pilihan);
+  }
+  // Panel kanan: daftar agent + model AI + status bidang. Klik = sama dengan chip (jalan ke agent & buka detail).
+  function renderTim() {
+    const ul = $("kTimList");
+    if (!ul) return;
+    ul.innerHTML = AGEN.map((a) => `<li><button type="button" data-id="${a.id}">
+      <span class="k-tim-ikon">${a.ikon}</span>
+      <span class="k-tim-teks"><b>${esc(a.nama)}</b> <small>${esc(a.bidang.replace(/^Agent /, ""))}</small><span class="k-tim-model">${esc(MODEL[a.id] || "–")}</span></span>
+      <i title="${LABEL[INFO[a.id].s]}" style="background:${WARNA_ST[INFO[a.id].s]}"></i></button></li>`).join("");
+    ul.querySelectorAll("button").forEach((b) => (b.onclick = () => {
+      const t = tokoh.find((k) => k.id === b.dataset.id); menuju([t.x + 0.9, t.y + 0.5], () => sapa(t)); bukaAgen(t.id);
+    }));
   }
   function cekRapatOtomatis() {
     if (rapat && rapat.naskah.length) return;        // putar ulang sedang berjalan
@@ -593,7 +606,7 @@
       if (!rapat) mulaiRapat(terakhir.judul, terakhir.peserta || URUT_MEJA, null, 120);
     } else if (rapat && !rapat.naskah.length) selesaiRapat();
   }
-  window.addEventListener("aktivitas", (e) => { AKT = e.detail; cekRapatOtomatis(); });
+  window.addEventListener("aktivitas", (e) => { AKT = e.detail; setModel(AKT); renderTim(); cekRapatOtomatis(); });
 
   // ------------------------------------------------------------------ mulai
   gambarLatar(); ukur();
