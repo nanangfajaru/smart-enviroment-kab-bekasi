@@ -189,3 +189,21 @@ body.dunia { margin: 0; background: #0f172a; color: #0f172a; min-height: 100vh; 
 @media (max-width: 560px) { .lap-agen { grid-template-columns: 1fr; } .lap-linimasa li { grid-template-columns: 1fr; } .ll-ikon { display: none; } }
 .lap-semua { margin-top: 10px; font: inherit; font-weight: 600; border: 1px solid #cbd5e1; background: #fff; color: #0b3d66; border-radius: 8px; padding: 6px 14px; cursor: pointer; }
 
+
+/* ---- Kantor virtual (canvas top-down, assets/kantor.js) ---- */
+.d-dunia.kantor { aspect-ratio: 36 / 20; width: min(100%, calc((100vh - 170px) * 1.8)); background: #334155; border-radius: 14px; }
+.d-dunia.kantor canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: manipulation; border-radius: 14px; }
+.d-dunia.kantor canvas:focus-visible { box-shadow: 0 0 0 3px #38bdf8; }
+.k-hint { position: absolute; left: 10px; bottom: 8px; font-size: 12px; color: #fff; background: rgba(15, 23, 42, .72); padding: 4px 10px; border-radius: 99px; pointer-events: none; }
+.k-rapat-pita { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); background: #fde68a; color: #78350f; font-size: 13px; padding: 4px 12px; border-radius: 99px; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.k-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 10px 14px 18px; }
+.k-chips button { font: inherit; font-size: 13px; font-weight: 600; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; border-radius: 99px; padding: 5px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.k-chips button:hover { background: #334155; } .k-chips i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.k-akt { margin-top: 10px; border-top: 1px solid #e2e8f0; padding-top: 8px; } .k-akt h4 { margin: 0 0 6px; }
+.k-akt-angka { display: flex; gap: 14px; font-size: 13px; } .k-akt-angka b { font-size: 17px; }
+.k-rapat { list-style: none; padding: 0; margin: 0; } .k-rapat li { border-top: 1px solid #e2e8f0; padding: 8px 0; font-size: 13px; }
+.k-kes { margin-top: 4px; background: #f8fafc; border-radius: 8px; padding: 6px 8px; line-height: 1.5; }
+.k-putar { margin-top: 6px; font: inherit; font-size: 12px; font-weight: 700; border: 1px solid #0b3d66; color: #0b3d66; background: #fff; border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+.k-hint-hp { display: none; }
+@media (max-width: 700px), (pointer: coarse) { .k-hint-pc { display: none; } .k-hint-hp { display: inline; } }
+@media (max-width: 700px) { .d-dunia.kantor { width: 900px; } .k-hint { font-size: 11px; } }

@@ -181,6 +181,7 @@
       $("lapIsi").hidden = false;
       $("lapWaktu").textContent = `diperbarui ${relatif(D.dibuat)} · ${fmtWaktu(D.dibuat)} WIB`;
       $("lapRingkas").textContent = D.ringkasan;
+      window.dispatchEvent(new CustomEvent("aktivitas", { detail: D }));   // dipakai kantor virtual (riwayat rapat, aktivitas agent)
       const A = namaAgen(D);
       kpi(D); grafikLaporan(D, A); grafikTelat(D, A); tabel(D, A); kartuAgen(D, A); linimasa(D, A);
     } catch (e) {
