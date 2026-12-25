@@ -82,9 +82,35 @@ def waktu(s: str) -> datetime | None:
         return None
 
 
-def menit_jadwal(s: str) -> float | None:
-    m = re.match(r"\s*every\s+(\d+)\s*([mhd])", str(s or ""))
-    return int(m.group(1)) * {"m": 1, "h": 60, "d": 1440}[m.group(2)] if m else None
+def menit_jadwal(s) -> float | None:
+    """Interval jadwal dalam menit. Hermes menyimpan jadwal dalam beberapa bentuk: "every 15m", ekspresi cron
+    ("*/15 * * * *", "0 * * * *"), atau objek ({"every": "15m"}, {"minutes": 15}, {"kind": "interval", "seconds": 900})."""
+    if isinstance(s, dict):
+        for k, kali in (("minutes", 1), ("menit", 1), ("seconds", 1 / 60), ("hours", 60), ("interval_minutes", 1)):
+            if isinstance(s.get(k), (int, float)) and s[k] > 0:
+                return s[k] * kali
+        for k in ("every", "interval", "expr", "expression", "cron", "schedule", "value", "display"):
+            if s.get(k):
+                v = menit_jadwal(s[k])
+                if v:
+                    return v
+        return None
+    t = str(s or "").strip().lower()
+    m = re.match(r"(?:every\s+)?(\d+)\s*(m|min|mins|minute|minutes|h|hr|hour|hours|d|day|days)\b", t)
+    if m:
+        return int(m.group(1)) * (1 if m.group(2).startswith("m") else 60 if m.group(2).startswith("h") else 1440)
+    f = t.split()
+    if len(f) == 5:
+        mi, jam = f[0], f[1]
+        if mi.startswith("*/") and mi[2:].isdigit() and jam == "*":
+            return int(mi[2:])
+        if mi == "*" and jam == "*":
+            return 1
+        if mi.isdigit() and jam == "*":
+            return 60
+        if mi.isdigit() and jam.startswith("*/") and jam[2:].isdigit():
+            return int(jam[2:]) * 60
+    return None
 
 
 def info_jadwal(profil: Path, nama_job: str) -> dict:

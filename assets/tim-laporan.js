@@ -132,7 +132,9 @@
       const a = A[id], [kls, teks] = KEADAAN[a.keadaan] || ["mati", a.keadaan];
       const t = a.telat, rinci = [t.cek && `${t.cek} cek telat`, t.jawabLambat && `${t.jawabLambat} jawaban lambat`, t.tidakMenjawab && `${t.tidakMenjawab} tidak menjawab`,
         t.dijawabAang && `${t.dijawabAang}× dijawab Aang`].filter(Boolean).join(" · ") || "tidak ada";
-      const jad = a.jadwal ? `tiap ${a.jadwal.menit >= 60 ? a.jadwal.menit / 60 + " jam" : a.jadwal.menit + " menit"}${a.jadwal.aktif === false ? " (dijeda)" : ""}` : "–";
+      // Jadwal bawaan dipakai bila VPS tidak bisa membaca intervalnya (mis. format jadwal Hermes berbeda).
+      const menit = a.jadwal?.menit || { aang: 30, banyu: 15, semilir: 60, geni: 30, sinar: 30, lindu: 5 }[a.id];
+      const jad = a.jadwal ? `${menit ? `tiap ${menit >= 60 ? menit / 60 + " jam" : menit + " menit"}` : "terjadwal"}${a.jadwal.aktif === false ? " (dijeda)" : ""}` : "–";
       const p = a.peringatanTerakhir;
       return `<article class="la-kartu" style="--warna:${WARNA[id]}">
         <div class="la-atas"><div class="la-nama"><b>${esc(a.emoji)} ${esc(a.nama)}</b><span>${esc(a.bidang)}</span></div><span class="la-chip ${kls}">${teks}</span></div>
