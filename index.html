@@ -6,6 +6,7 @@
 <title>Smart Environment Kabupaten Bekasi</title>
 <meta name="description" content="Dashboard realtime Smart Environment Kabupaten Bekasi: indeks terpadu, banjir, kualitas udara, titik api, cuaca ekstrem, dan gempa di 23 kecamatan.">
 <link rel="stylesheet" href="assets/vendor/leaflet.css">
+<link rel="stylesheet" href="assets/vendor/markercluster.css">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -290,11 +291,7 @@
     <section class="grid-2 map-row ll-row">
       <div class="card map-card">
         <div class="card-h"><h2>Peta CCTV lalu lintas</h2><span class="sub">klik titik untuk memutar video live</span></div>
-        <div class="ll-filter" role="group" aria-label="Saring jenis CCTV">
-          <button type="button" data-f="semua" aria-pressed="true">Semua</button>
-          <button type="button" data-f="jalan" aria-pressed="false">Jalan nasional</button>
-          <button type="button" data-f="tol" aria-pressed="false">Tol Japek</button>
-        </div>
+        <div class="ll-filter" id="ll-filter" role="group" aria-label="Saring ruas CCTV"></div>
         <div class="lk-map" id="ll-map" role="img" aria-label="Peta titik CCTV lalu lintas Kabupaten Bekasi"></div>
         <p class="note" id="ll-mapnote"></p>
       </div>
@@ -302,17 +299,19 @@
         <div class="card-h"><h2 id="ll-judul">Pilih CCTV</h2><span class="sub" id="ll-sub">live · tanpa suara</span></div>
         <div class="ll-video" id="ll-video">
           <video id="ll-v" muted playsinline autoplay controls aria-label="Video CCTV live"></video>
+          <canvas class="ll-box" id="ll-box" aria-hidden="true"></canvas>
           <div class="ll-overlay" id="ll-overlay">Klik salah satu titik di peta atau di daftar untuk memutar CCTV.</div>
         </div>
         <p class="note" id="ll-vnote"></p>
-        <div class="ll-ai" aria-label="Analisis kendaraan">
-          <div class="ll-ai-h"><b>Analisis kendaraan</b><span class="ll-soon">segera</span></div>
+        <div class="ll-ai" id="ll-ai" aria-label="Analisis kendaraan oleh AI">
+          <div class="ll-ai-h"><b>🤖 Analisis kendaraan (AI)</b><button type="button" class="ll-ai-tgl" id="ll-ai-tgl" aria-pressed="true">Aktif</button></div>
+          <div class="ll-ai-status" id="ll-ai-status">Putar salah satu CCTV untuk mulai menganalisis.</div>
           <div class="ll-ai-g">
-            <div><span>🏍️ Motor</span><b>–</b></div><div><span>🚗 Mobil</span><b>–</b></div>
-            <div><span>🚌 Bus</span><b>–</b></div><div><span>🚚 Truk</span><b>–</b></div>
-            <div><span>⏱️ Kecepatan rata-rata</span><b>–</b></div><div><span>🚦 Kepadatan</span><b>–</b></div>
+            <div><span>🏍️ Motor</span><b id="ll-n-motor">–</b></div><div><span>🚗 Mobil</span><b id="ll-n-mobil">–</b></div>
+            <div><span>🚌 Bus</span><b id="ll-n-bus">–</b></div><div><span>🚚 Truk</span><b id="ll-n-truk">–</b></div>
+            <div><span>⏱️ Kecepatan</span><b id="ll-n-kec">–</b></div><div><span>🚦 Kepadatan</span><b id="ll-n-pdt">–</b></div>
           </div>
-          <p class="note">Deteksi jenis &amp; kecepatan kendaraan oleh AI akan ditambahkan di tahap berikutnya.</p>
+          <p class="note" id="ll-ai-note">Angka = kendaraan berbeda yang terhitung sejak video diputar (di layar sekarang dalam kurung). Kecepatan adalah perkiraan dari ukuran kendaraan di gambar, tanpa kalibrasi kamera.</p>
         </div>
       </div>
     </section>
@@ -333,6 +332,7 @@
 <script src="assets/app.js"></script>
 <script src="assets/dashboard.js"></script>
 <script src="assets/vendor/hls.min.js" defer></script>
+<script src="assets/vendor/leaflet.markercluster.js" defer></script>
 <script src="assets/lalu-lintas.js" defer></script>
 </body>
 </html>
