@@ -36,7 +36,7 @@
     </div>
   </div>
 </header>
-<nav class="tabbar" aria-label="Bahaya lingkungan"><div class="prbanner" id="prBanner" role="status" hidden><div class="wrap sxb-row"><span class="sxb-tag">PRAKIRAAN</span><span><b id="prNama">–</b> — kondisi yang <u>diperkirakan</u>, bukan pengamatan. Akurasi <span id="prAkurasi">–</span>.</span><button type="button" id="prStop">Kembali ke live</button></div></div><div class="sxbanner" id="sxBanner" role="status" hidden><div class="wrap sxb-row"><span class="sxb-tag">MODE SIMULASI</span><span><b id="sxNama">–</b> — data buatan untuk menguji AI Agent, <u>bukan kejadian nyata</u></span><button type="button" id="sxStop">Hentikan simulasi</button></div></div><div class="wrap tabs" role="tablist"><a class="tab" id="t-terpadu" href="#terpadu" role="tab" data-tab="terpadu"><span class="tdot" data-dot="terpadu"></span>Terpadu</a><a class="tab" id="t-banjir" href="#banjir" role="tab" data-tab="banjir"><span class="tdot" data-dot="banjir"></span>Banjir</a><a class="tab" id="t-udara" href="#udara" role="tab" data-tab="udara"><span class="tdot" data-dot="udara"></span>Udara</a><a class="tab" id="t-titik-api" href="#titik-api" role="tab" data-tab="titik-api"><span class="tdot" data-dot="titik-api"></span>Titik Api</a><a class="tab" id="t-cuaca" href="#cuaca" role="tab" data-tab="cuaca"><span class="tdot" data-dot="cuaca"></span>Cuaca Ekstrem</a><a class="tab" id="t-gempa" href="#gempa" role="tab" data-tab="gempa"><span class="tdot" data-dot="gempa"></span>Gempa</a><a class="tab tab-luar" id="t-dunia" href="tim.html" target="_blank" rel="noopener" title="Buka kantor virtual Tim Agent di tab baru"><span class="tdot" data-dot="tim"></span>🏢 Kantor Tim Agent ↗</a></div></nav>
+<nav class="tabbar" aria-label="Bahaya lingkungan"><div class="prbanner" id="prBanner" role="status" hidden><div class="wrap sxb-row"><span class="sxb-tag">PRAKIRAAN</span><span><b id="prNama">–</b> — kondisi yang <u>diperkirakan</u>, bukan pengamatan. Akurasi <span id="prAkurasi">–</span>.</span><button type="button" id="prStop">Kembali ke live</button></div></div><div class="sxbanner" id="sxBanner" role="status" hidden><div class="wrap sxb-row"><span class="sxb-tag">MODE SIMULASI</span><span><b id="sxNama">–</b> — data buatan untuk menguji AI Agent, <u>bukan kejadian nyata</u></span><button type="button" id="sxStop">Hentikan simulasi</button></div></div><div class="wrap tabs" role="tablist"><a class="tab" id="t-terpadu" href="#terpadu" role="tab" data-tab="terpadu"><span class="tdot" data-dot="terpadu"></span>Terpadu</a><a class="tab" id="t-banjir" href="#banjir" role="tab" data-tab="banjir"><span class="tdot" data-dot="banjir"></span>Banjir</a><a class="tab" id="t-udara" href="#udara" role="tab" data-tab="udara"><span class="tdot" data-dot="udara"></span>Udara</a><a class="tab" id="t-titik-api" href="#titik-api" role="tab" data-tab="titik-api"><span class="tdot" data-dot="titik-api"></span>Titik Api</a><a class="tab" id="t-cuaca" href="#cuaca" role="tab" data-tab="cuaca"><span class="tdot" data-dot="cuaca"></span>Cuaca Ekstrem</a><a class="tab" id="t-gempa" href="#gempa" role="tab" data-tab="gempa"><span class="tdot" data-dot="gempa"></span>Gempa</a><a class="tab" id="t-lalu-lintas" href="#lalu-lintas" role="tab" data-tab="lalu-lintas"><span class="tdot" id="ll-dot"></span>🚦 Lalu Lintas</a><a class="tab tab-luar" id="t-dunia" href="tim.html" target="_blank" rel="noopener" title="Buka kantor virtual Tim Agent di tab baru"><span class="tdot" data-dot="tim"></span>🏢 Kantor Tim Agent ↗</a></div></nav>
 <div class="sabanner" id="saBanner" role="status" hidden><div class="wrap sab-row"><span class="sab-tag">UJI AI AGENT</span><span id="saTeks"></span></div></div>
 <div class="sxbar" id="sxbar"><div class="wrap sx-row">
   <div class="sx-seg" role="group" aria-label="Sumber data dashboard">
@@ -285,7 +285,46 @@
     <section class="card about"><h2>Cara status dihitung &amp; sumber data</h2><div id="gempa-about"></div></section>
   </div>
 
-  <p class="muted src-foot">Kode sumber: <a href="https://github.com/nanangfajaru/smart-enviroment-kab-bekasi">github.com/nanangfajaru/smart-enviroment-kab-bekasi</a> · Endpoint JSON: <code>/api/indeks</code> <code>/api/udara</code> <code>/api/titik-api</code> <code>/api/cuaca-ekstrem</code> <code>/api/gempa</code> <code>/api/sumber</code> <code>/api/cuaca</code> <code>/api/sungai</code> <code>/api/laut</code></p>
+  <div class="panel" id="p-lalu-lintas" data-tab="lalu-lintas" role="tabpanel" aria-labelledby="t-lalu-lintas" hidden>
+    <section class="kpis lk-kpis lk-kpis4" id="ll-kpis" aria-live="polite"></section>
+    <section class="grid-2 map-row ll-row">
+      <div class="card map-card">
+        <div class="card-h"><h2>Peta CCTV lalu lintas</h2><span class="sub">klik titik untuk memutar video live</span></div>
+        <div class="ll-filter" role="group" aria-label="Saring jenis CCTV">
+          <button type="button" data-f="semua" aria-pressed="true">Semua</button>
+          <button type="button" data-f="jalan" aria-pressed="false">Jalan nasional</button>
+          <button type="button" data-f="tol" aria-pressed="false">Tol Japek</button>
+        </div>
+        <div class="lk-map" id="ll-map" role="img" aria-label="Peta titik CCTV lalu lintas Kabupaten Bekasi"></div>
+        <p class="note" id="ll-mapnote"></p>
+      </div>
+      <div class="card ll-player-card">
+        <div class="card-h"><h2 id="ll-judul">Pilih CCTV</h2><span class="sub" id="ll-sub">live · tanpa suara</span></div>
+        <div class="ll-video" id="ll-video">
+          <video id="ll-v" muted playsinline autoplay controls aria-label="Video CCTV live"></video>
+          <div class="ll-overlay" id="ll-overlay">Klik salah satu titik di peta atau di daftar untuk memutar CCTV.</div>
+        </div>
+        <p class="note" id="ll-vnote"></p>
+        <div class="ll-ai" aria-label="Analisis kendaraan">
+          <div class="ll-ai-h"><b>Analisis kendaraan</b><span class="ll-soon">segera</span></div>
+          <div class="ll-ai-g">
+            <div><span>🏍️ Motor</span><b>–</b></div><div><span>🚗 Mobil</span><b>–</b></div>
+            <div><span>🚌 Bus</span><b>–</b></div><div><span>🚚 Truk</span><b>–</b></div>
+            <div><span>⏱️ Kecepatan rata-rata</span><b>–</b></div><div><span>🚦 Kepadatan</span><b>–</b></div>
+          </div>
+          <p class="note">Deteksi jenis &amp; kecepatan kendaraan oleh AI akan ditambahkan di tahap berikutnya.</p>
+        </div>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-h"><h2>Daftar CCTV</h2><span class="sub">jalan nasional &amp; Tol Jakarta–Cikampek di wilayah Kabupaten Bekasi</span></div>
+      <div class="table-wrap tbl-scroll"><table id="ll-tbl"></table></div>
+      <p class="note" id="ll-note"></p>
+    </section>
+    <section class="card about"><h2>Tentang data &amp; sumber</h2><div id="ll-about"></div></section>
+  </div>
+
+  <p class="muted src-foot">Kode sumber: <a href="https://github.com/nanangfajaru/smart-enviroment-kab-bekasi">github.com/nanangfajaru/smart-enviroment-kab-bekasi</a> · Endpoint JSON: <code>/api/indeks</code> <code>/api/udara</code> <code>/api/titik-api</code> <code>/api/cuaca-ekstrem</code> <code>/api/gempa</code> <code>/api/sumber</code> <code>/api/cuaca</code> <code>/api/sungai</code> <code>/api/laut</code> <code>/api/cctv</code></p>
 </main>
 <footer class="wrap foot">Smart Environment Kabupaten Bekasi · data diperbarui otomatis setiap 10 menit</footer>
 
@@ -293,5 +332,7 @@
 <script src="assets/vendor/chart.umd.min.js"></script>
 <script src="assets/app.js"></script>
 <script src="assets/dashboard.js"></script>
+<script src="assets/vendor/hls.min.js" defer></script>
+<script src="assets/lalu-lintas.js" defer></script>
 </body>
 </html>

@@ -18,7 +18,7 @@
     ["cuacaEkstrem", "Cuaca ekstrem", "cuaca"], ["gempa", "Gempa", "gempa"]];
   const NAMA = Object.fromEntries(BAHAYA.map(([k, n]) => [k, n]));
   const TAB_BAHAYA = Object.fromEntries(BAHAYA.map(([k, , t]) => [t, k]));
-  const TABS = ["terpadu", "banjir", "udara", "titik-api", "cuaca", "gempa"];
+  const TABS = ["terpadu", "banjir", "udara", "titik-api", "cuaca", "gempa", "lalu-lintas"];
 
   let D = {}, aktif = "terpadu", lapisan = "terpadu";
   const maps = {}, layers = {};
@@ -37,6 +37,7 @@
     requestAnimationFrame(() => {
       window.dispatchEvent(new Event("resize"));
       if (tab !== "banjir") renderTab(tab);
+      window.dispatchEvent(new CustomEvent("tab-tampil", { detail: tab }));   // dipakai assets/lalu-lintas.js
       Object.values(maps).forEach((m) => m.invalidateSize());
     });
   }
@@ -352,7 +353,7 @@
   // ------------------------------------------------------------------ simulasi skenario
   // Simulasi hanya mengubah tampilan di browser ini (lewat ?sim= pada URL). Server menghitung skenario
   // dengan rumus yang sama seperti data live. AI Agent diuji dengan perintah /simulasi di bot.
-  const NAMA_TAB = { terpadu: "Terpadu", banjir: "Banjir", udara: "Udara", "titik-api": "Titik Api", cuaca: "Cuaca Ekstrem", gempa: "Gempa" };
+  const NAMA_TAB = { terpadu: "Terpadu", banjir: "Banjir", udara: "Udara", "titik-api": "Titik Api", cuaca: "Cuaca Ekstrem", gempa: "Gempa", "lalu-lintas": "Lalu Lintas" };
   const TAB_SKEN = { cuaca: "cuaca-ekstrem" }; // nama tab di katalog skenario
   const qs0 = new URLSearchParams(location.search);
   const SX = { id: qs0.get("sim") || null, simid: qs0.get("simid") || null, katalog: [], pilihan: false, banjirKita: false };
